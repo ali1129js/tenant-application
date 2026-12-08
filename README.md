@@ -4,7 +4,7 @@ An accessible, bilingual tenant application flow for the fictional landlord **De
 
 > Demo Wohnen GmbH is made up. Nothing you type is sent anywhere, and there are no real data in this repository.
 
-**Status:** setup only (card APF-01). The form steps, progress ring, autosave and deploy come in the next cards. There is no live site yet.
+**Status:** setup (APF-01) and the form model (APF-02) are done. The form screens, progress ring, autosave and deploy come in the next cards. There is no live site yet.
 
 ## What is in it so far
 
@@ -13,6 +13,8 @@ An accessible, bilingual tenant application flow for the fictional landlord **De
 - German by default, with an EN/DE switch. UI text is in `src/i18n/de.json` and `src/i18n/en.json`, parsed with Zod. The German text uses the formal **Sie**; a test rejects du-forms.
 - Choices are saved in the browser under `tenant-application.prefs` and `tenant-application.lang`. Unreadable values are backed up, never wiped.
 - A leak guard (`npm run guard`) that fails on forbidden names and key-shaped values, run in CI.
+
+- The form model (APF-02): a Zod schema per step, `detailsStepSchema` (first name, last name, email, phone) and `incomeStepSchema` (one of five income brackets), plus the combined `applicationSchema`. They return error codes keyed by field, and the German and English messages are in the i18n files. `progressPercent(draft)` gives 0 to 100 in steps of 20%, counting only **valid** fields. The five income brackets are in `src/data/income-brackets.json`, checked with Zod.
 
 ## Run it locally
 

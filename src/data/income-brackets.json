@@ -1,0 +1,32 @@
+[
+  {
+    "id": "under-1500",
+    "min": 0,
+    "max": 1500,
+    "labelKey": { "de": "income.bracket.under1500", "en": "income.bracket.under1500" }
+  },
+  {
+    "id": "1500-to-2500",
+    "min": 1500,
+    "max": 2500,
+    "labelKey": { "de": "income.bracket.1500to2500", "en": "income.bracket.1500to2500" }
+  },
+  {
+    "id": "2500-to-3500",
+    "min": 2500,
+    "max": 3500,
+    "labelKey": { "de": "income.bracket.2500to3500", "en": "income.bracket.2500to3500" }
+  },
+  {
+    "id": "3500-to-5000",
+    "min": 3500,
+    "max": 5000,
+    "labelKey": { "de": "income.bracket.3500to5000", "en": "income.bracket.3500to5000" }
+  },
+  {
+    "id": "5000-and-more",
+    "min": 5000,
+    "max": null,
+    "labelKey": { "de": "income.bracket.5000plus", "en": "income.bracket.5000plus" }
+  }
+]
