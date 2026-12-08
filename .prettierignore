@@ -1,0 +1,4 @@
+# Shared token copy: keep it byte-identical to the showcase file.
+src/theme/universal.css
+# Holds the generated inline bootstrap scripts, checked byte for byte by a test.
+index.html

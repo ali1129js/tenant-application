@@ -1,0 +1,2 @@
+# Strings that must not appear in this public repository.
+bayerali

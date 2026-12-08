@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="de" data-theme="gloss" data-scheme="dark" data-motion="static">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Ein barrierefreies, zweisprachiges Bewerbungsformular für Mietinteressierte. Fiktives Beispiel der Demo Wohnen GmbH, es werden keine Daten versendet."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#1E2329" />
+    <title>Mietbewerbung</title>
+    <!-- bootstrap:theme -->
+    <script>(function(){function pick(list,value,fallback){return list.indexOf(value)>=0?value:fallback;}var themes=["clay","nordic","gloss","neon"];var schemes=["light","dark"];var motions=["static","animated"];var p={};try{var raw=localStorage.getItem("tenant-application.prefs");if(raw!=null){var j=JSON.parse(raw);if(j&&typeof j==="object")p=j;}}catch(e){}var theme=pick(themes,p.theme,"gloss");var scheme=pick(schemes,p.scheme,"dark");var motion=pick(motions,p.motion,"static");try{if(matchMedia("(prefers-reduced-motion: reduce)").matches)motion="static";}catch(e){motion="static";}var root=document.documentElement;root.dataset.theme=theme;root.dataset.scheme=scheme;root.dataset.motion=motion;root.style.colorScheme=scheme;})();</script>
+    <!-- bootstrap:lang -->
+    <script>(function(){try{var lang="de";var raw=localStorage.getItem("tenant-application.lang");if(raw!=null){var v=raw;try{v=JSON.parse(raw);}catch(e){}if(v==="de"||v==="en")lang=v;}document.documentElement.lang=lang;}catch(e){}})();</script>
+  </head>
+  <body>
+    <noscript>Für dieses Formular wird JavaScript benötigt. This form needs JavaScript.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

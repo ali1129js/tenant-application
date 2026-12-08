@@ -1,0 +1,98 @@
+import { useEffect, useMemo, useState } from "react";
+import { I18nProvider } from "./i18n/I18nContext";
+import { applyLang, loadLang, saveLang } from "./i18n/lang";
+import type { Lang } from "./i18n/lang";
+import { createI18n } from "./i18n/strings";
+import { loadMotion, loadScheme, loadTheme, saveMotion, saveScheme, saveTheme } from "./lib/prefs";
+import type { Motion, Scheme, Theme } from "./lib/prefs";
+import { applyMotion, applyScheme, applyTheme, prefersReducedMotion } from "./theme/apply";
+import { LangSwitch } from "./theme/LangSwitch";
+import { MotionToggle } from "./theme/MotionToggle";
+import { SchemeSwitch } from "./theme/SchemeSwitch";
+import { ThemePicker } from "./theme/ThemePicker";
+
+export function App() {
+  const [theme, setTheme] = useState<Theme>(() => loadTheme());
+  const [scheme, setScheme] = useState<Scheme>(() => loadScheme());
+  const [motion, setMotion] = useState<Motion>(() => loadMotion());
+  const [lang, setLang] = useState<Lang>(() => loadLang());
+  const locked = prefersReducedMotion();
+  const i18n = useMemo(() => createI18n(lang), [lang]);
+
+  useEffect(() => applyTheme(theme), [theme]);
+  useEffect(() => applyScheme(scheme), [scheme]);
+  useEffect(() => applyMotion(motion), [motion]);
+  useEffect(() => {
+    applyLang(lang);
+    document.title = i18n.t("app.title");
+    document
+      .querySelector('meta[name="description"]')
+      ?.setAttribute("content", i18n.t("app.metaDescription"));
+  }, [lang, i18n]);
+
+  return (
+    <I18nProvider lang={lang}>
+      <div className="shell">
+        <a className="skip-link" href="#main">
+          {i18n.t("app.skip")}
+        </a>
+        <div className="app">
+          <header className="app-header">
+            <div>
+              <p className="wordmark">{i18n.t("app.title")}</p>
+              <p className="tagline">{i18n.t("app.tagline")}</p>
+            </div>
+            <div className="controls">
+              <ThemePicker
+                value={theme}
+                onChange={(next) => {
+                  setTheme(next);
+                  saveTheme(next);
+                }}
+              />
+              <SchemeSwitch
+                value={scheme}
+                onChange={(next) => {
+                  setScheme(next);
+                  saveScheme(next);
+                }}
+              />
+              <MotionToggle
+                value={motion}
+                locked={locked}
+                onChange={(next) => {
+                  setMotion(next);
+                  saveMotion(next);
+                }}
+              />
+              <LangSwitch
+                value={lang}
+                onChange={(next) => {
+                  setLang(next);
+                  saveLang(next);
+                }}
+              />
+            </div>
+          </header>
+          <p className="demo-notice" role="note">
+            {i18n.t("app.demoNotice")}
+          </p>
+          <main id="main" tabIndex={-1} className="stack">
+            <section className="panel card-3d" aria-labelledby="home-title">
+              <h1 id="home-title">{i18n.t("home.title")}</h1>
+              <p>{i18n.t("home.intro")}</p>
+              <p>{i18n.t("home.status")}</p>
+            </section>
+            <section className="panel card-3d" aria-labelledby="try-title">
+              <h2 id="try-title">{i18n.t("home.tryTitle")}</h2>
+              <p>{i18n.t("home.tryText")}</p>
+            </section>
+          </main>
+        </div>
+        <footer className="site-footer">
+          <p>{i18n.t("app.footer")}</p>
+        </footer>
+      </div>
+    </I18nProvider>
+  );
+}

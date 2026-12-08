@@ -1,0 +1,52 @@
+/*
+ * Theme layer. Colour values live in universal.css, copied from
+ * /workspace/showcase/universal-themes/tokens/universal.css
+ * (Clay, Nordic, Gloss, and Neon labelled optional). This file only adds
+ * app aliases, spacing, and motion rules. Components must read var(--token)
+ * and never hard-code a colour. No high-contrast theme.
+ *
+ * Usage: set data-theme="clay|nordic|gloss|neon", data-scheme="light|dark"
+ * and data-motion="static|animated" on :root. First-time visitors get Gloss + dark.
+ */
+
+@import "./universal.css";
+
+:root {
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --font-body: var(--font-sans);
+  --text-muted: var(--muted);
+  --on-accent: var(--primary-fg);
+  --danger: var(--vote-against-fg);
+  --radius-pill: var(--pill-radius);
+  --motion-duration: 0ms;
+}
+
+:root[data-motion="animated"] {
+  --motion-duration: 180ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  :root[data-motion="animated"] {
+    --motion-duration: 0ms;
+  }
+}
+
+/* Neon cards use a plain surface so long field notes stay readable. */
+[data-theme="neon"][data-scheme="light"] {
+  --card-bg: var(--surface);
+}
+[data-theme="neon"][data-scheme="dark"] {
+  --card-bg: var(--surface);
+}
+
+[data-theme="neon"] .card-3d {
+  background: var(--card-bg);
+  color: var(--text);
+  --text: var(--text);
+  --muted: var(--muted);
+}
