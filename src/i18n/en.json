@@ -37,7 +37,6 @@
   "flow.status.locked": "locked",
   "flow.back": "Back",
   "flow.next": "Next",
-  "flow.placeholder": "The input fields for this step follow in the next task.",
   "flow.review.placeholder": "The summary of your answers follows in a later task.",
   "form.required": "All fields are required.",
   "form.errorPrefix": "Error:",

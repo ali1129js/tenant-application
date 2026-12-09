@@ -4,7 +4,7 @@ An accessible, bilingual tenant application flow for the fictional landlord **De
 
 > Demo Wohnen GmbH is made up. Nothing you type is sent anywhere, and there are no real data in this repository.
 
-**Status:** setup (APF-01), the form model (APF-02) and the step shell (APF-03) are done, and step 1 (APF-04) has its form. The other fields, review, progress ring, autosave and deploy come in the next cards. There is no live site yet.
+**Status:** setup (APF-01), the form model (APF-02) and the step shell (APF-03) are done, and steps 1 and 2 (APF-04, APF-05) have their forms. The review, progress ring, autosave and deploy come in the next cards. There is no live site yet.
 
 ## What is in it so far
 
@@ -17,6 +17,7 @@ An accessible, bilingual tenant application flow for the fictional landlord **De
 - The form model (APF-02): a Zod schema per step, `detailsStepSchema` (first name, last name, email, phone) and `incomeStepSchema` (one of five income brackets), plus the combined `applicationSchema`. They return error codes keyed by field, and the German and English messages are in the i18n files. `progressPercent(draft)` gives 0 to 100 in steps of 20%, counting only **valid** fields. The five income brackets are in `src/data/income-brackets.json`, checked with Zod.
 - The step shell (APF-03): three steps (details, income, review) with a stepper that marks current, done, open and locked steps. The step is in `?step=`, every move adds a history entry, and back and forward restore it. `resolveStep` sends a visitor who asks for a step too far ahead to the first incomplete step. The step heading takes focus on every step change. A demo notice shows on every step.
 - Step 1 (APF-04): first name, last name, email and phone, each with a visible label and the right `type` and `autocomplete`. Errors show after Next (and after blur once a field was touched), next to the field, linked with `aria-describedby` and marked `aria-invalid`. An error summary lists them as links, and focus goes to the first field with an error. Typed values stay in the draft when moving between steps.
+- Step 2 (APF-05): a fieldset with the legend "Monatliches Nettoeinkommen des Haushalts" and one radio per bracket, rendered from `src/data/income-brackets.json`. A missing choice shows an error linked to the group with `aria-describedby`, and focus goes to the first radio. Back to details keeps the choice.
 
 ## Run it locally
 

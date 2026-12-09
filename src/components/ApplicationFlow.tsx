@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { EMPTY_DRAFT, type ApplicationDraft } from "../form/application";
-import { STEP_IDS, isStepComplete, stepNumber, type StepId } from "../form/steps";
+import { STEP_IDS, stepNumber, type StepId } from "../form/steps";
 import { useStepNavigation } from "../form/useStepNavigation";
 import { useI18n } from "../i18n/useI18n";
 import { DetailsStep } from "./DetailsStep";
+import { IncomeStep } from "./IncomeStep";
 import { Stepper } from "./Stepper";
 
 interface Props {
@@ -26,10 +27,6 @@ export function ApplicationFlow({ initialDraft = EMPTY_DRAFT }: Props) {
     headingRef.current?.focus();
   }, [step]);
 
-  const index = STEP_IDS.indexOf(step);
-  const previous = STEP_IDS[index - 1];
-  const next = STEP_IDS[index + 1];
-
   return (
     <>
       <Stepper current={step} draft={draft} onSelect={goTo} />
@@ -47,25 +44,20 @@ export function ApplicationFlow({ initialDraft = EMPTY_DRAFT }: Props) {
             onChange={(field, value) => setDraft((previous) => ({ ...previous, [field]: value }))}
             onNext={() => goTo("income")}
           />
+        ) : step === "income" ? (
+          <IncomeStep
+            draft={draft}
+            onChange={(incomeBracket) => setDraft((previous) => ({ ...previous, incomeBracket }))}
+            onBack={() => goTo("details")}
+            onNext={() => goTo("review")}
+          />
         ) : (
           <>
-            <p>{t(step === "review" ? "flow.review.placeholder" : "flow.placeholder")}</p>
+            <p>{t("flow.review.placeholder")}</p>
             <div className="actions">
-              {previous ? (
-                <button type="button" className="btn" onClick={() => goTo(previous)}>
-                  {t("flow.back")}
-                </button>
-              ) : null}
-              {next ? (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={!isStepComplete(step, draft)}
-                  onClick={() => goTo(next)}
-                >
-                  {t("flow.next")}
-                </button>
-              ) : null}
+              <button type="button" className="btn" onClick={() => goTo("income")}>
+                {t("flow.back")}
+              </button>
             </div>
           </>
         )}

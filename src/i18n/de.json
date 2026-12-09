@@ -37,7 +37,6 @@
   "flow.status.locked": "gesperrt",
   "flow.back": "Zurück",
   "flow.next": "Weiter",
-  "flow.placeholder": "Die Eingabefelder für diesen Schritt folgen in der nächsten Aufgabe.",
   "flow.review.placeholder": "Die Übersicht Ihrer Angaben folgt in einer späteren Aufgabe.",
   "form.required": "Alle Felder sind Pflichtfelder.",
   "form.errorPrefix": "Fehler:",

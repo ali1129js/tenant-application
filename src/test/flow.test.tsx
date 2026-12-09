@@ -118,12 +118,6 @@ describe("moving between steps", () => {
     await waitFor(() => expect(heading()).toHaveTextContent("Schritt 1 von 3"));
     expect(heading()).toHaveFocus();
   });
-
-  it("keeps Next off on a placeholder step until the step is complete", () => {
-    openAt("?step=income");
-    render(<App initialDraft={DETAILS_ONLY} />);
-    expect(screen.getByRole("button", { name: /Weiter/ })).toBeDisabled();
-  });
 });
 
 describe("stepper", () => {

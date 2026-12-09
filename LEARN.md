@@ -33,9 +33,18 @@ _Stub from the setup card (APF-01). It grows with each card._
 - **Summary plus focus, but each error is heard once.** After a failed Next the summary at the top lists every error as a link to its field, and focus goes to the first field with an error. Focus does not go to the summary, because the field already reads its own message. Focus moves in an effect after the render, so the error text is in the page by the time the field is focused. The summary waits for Next, so the layout does not jump while the visitor tabs through.
 - **Values live in the draft, not in the step.** The step reads and writes the shared draft, so going Back and Next again keeps what was typed. Messages come from the APF-02 codes through `errorMessageKey`, so the German and English text switch in place.
 
+## Step 2: income bracket (APF-05)
+
+- **One question, one fieldset.** The five radios sit in a `<fieldset>` with a `<legend>`, so a screen reader announces "Monatliches Nettoeinkommen des Haushalts" before each option. The fieldset also carries `role="radiogroup"`, because `aria-invalid` and `aria-required` are allowed on a radiogroup but not on a single radio.
+- **Native radios do the keyboard work.** All five share one `name`, so Tab enters the group once and the arrow keys move and select. No custom key handling is needed, and a test checks it.
+- **Options come from data.** The component maps over `INCOME_BRACKETS` and takes each label from the i18n file through the bracket's `labelKey`. Changing, adding or translating a bracket never touches the component.
+- **The error describes the group.** The message is linked to the fieldset with `aria-describedby`. On a failed Next, focus goes to the first radio, which is the first thing inside the group, so the legend and the error are read together. There is no summary here: with a single field it would repeat the message.
+- **Back loses nothing.** The chosen bracket lives in the shared draft, so Back to details and Next again shows the same selection.
+
 ## Practice
 
 - **APF-02:** add a sixth income bracket to `src/data/income-brackets.json` and run `npm test`. Read which check in `IncomeBracketsSchema` fails and why. Put it back afterwards.
 - **APF-01:** change `DEFAULT_THEME` in `src/lib/prefs.ts`, then find which tests fail and why. Put it back afterwards.
 - **APF-03:** in `src/test/steps.test.ts`, change `isStepReachable` so any step is reachable and run `npm test`. See which guard cases fail, then put it back.
 - **APF-04:** in `src/components/TextField.tsx`, remove `aria-describedby` and run `npm test`. See which tests catch it, then put it back.
+- **APF-05:** edit one `labelKey` in `src/data/income-brackets.json` to a key that does not exist, and watch which test notices. Put it back afterwards.
