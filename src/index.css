@@ -233,3 +233,127 @@ a {
     width: 100%;
   }
 }
+
+.intro h1 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-head);
+}
+.intro p {
+  margin: 0;
+  max-width: 65ch;
+}
+
+.stepper {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.step-body {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-areas:
+    "num name"
+    "num status";
+  column-gap: var(--space-3);
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm, 0.6rem);
+  background: var(--surface);
+  color: var(--text);
+  text-align: left;
+}
+.step-button {
+  cursor: pointer;
+}
+.step-button:hover {
+  background: var(--surface-2);
+}
+.step-num {
+  grid-area: num;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  font-weight: 700;
+}
+.step-name {
+  grid-area: name;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.step-status {
+  grid-area: status;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+.step-current .step-body {
+  border-color: var(--primary-bg);
+  background: var(--primary-bg);
+  color: var(--primary-fg);
+}
+.step-current .step-status {
+  color: inherit;
+}
+.step-current .step-name {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.step-locked .step-body {
+  border-style: dashed;
+  color: var(--text-muted);
+}
+.step-title {
+  outline-offset: 4px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+.btn {
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-6);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 700;
+  cursor: pointer;
+}
+.btn:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.btn-primary {
+  border-color: var(--primary-bg);
+  background: var(--primary-bg);
+  color: var(--primary-fg);
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--primary-bg);
+  filter: brightness(1.1);
+}
+.btn:disabled {
+  cursor: not-allowed;
+  border-style: dashed;
+  background: var(--surface);
+  color: var(--text-muted);
+}
+
+@media (max-width: 639px) {
+  .stepper {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .actions .btn {
+    flex: 1 1 100%;
+  }
+}

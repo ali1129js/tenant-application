@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { ApplicationFlow } from "./components/ApplicationFlow";
+import { EMPTY_DRAFT, type ApplicationDraft } from "./form/application";
 import { I18nProvider } from "./i18n/I18nContext";
 import { applyLang, loadLang, saveLang } from "./i18n/lang";
 import type { Lang } from "./i18n/lang";
@@ -11,7 +13,7 @@ import { MotionToggle } from "./theme/MotionToggle";
 import { SchemeSwitch } from "./theme/SchemeSwitch";
 import { ThemePicker } from "./theme/ThemePicker";
 
-export function App() {
+export function App({ initialDraft = EMPTY_DRAFT }: { initialDraft?: ApplicationDraft }) {
   const [theme, setTheme] = useState<Theme>(() => loadTheme());
   const [scheme, setScheme] = useState<Scheme>(() => loadScheme());
   const [motion, setMotion] = useState<Motion>(() => loadMotion());
@@ -78,15 +80,11 @@ export function App() {
             {i18n.t("app.demoNotice")}
           </p>
           <main id="main" tabIndex={-1} className="stack">
-            <section className="panel card-3d" aria-labelledby="home-title">
+            <section className="intro" aria-labelledby="home-title">
               <h1 id="home-title">{i18n.t("home.title")}</h1>
               <p>{i18n.t("home.intro")}</p>
-              <p>{i18n.t("home.status")}</p>
             </section>
-            <section className="panel card-3d" aria-labelledby="try-title">
-              <h2 id="try-title">{i18n.t("home.tryTitle")}</h2>
-              <p>{i18n.t("home.tryText")}</p>
-            </section>
+            <ApplicationFlow initialDraft={initialDraft} />
           </main>
         </div>
         <footer className="site-footer">
