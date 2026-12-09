@@ -1,0 +1,86 @@
+import { useEffect, useState, type FormEvent } from "react";
+import type { ApplicationDraft } from "../form/application";
+import { DETAILS_FIELDS, validateDetailsStep, type DetailsField } from "../form/details";
+import { errorMessageKey } from "../form/errors";
+import { useI18n } from "../i18n/useI18n";
+import { ErrorSummary } from "./ErrorSummary";
+import { fieldId } from "./fieldId";
+import { TextField } from "./TextField";
+
+interface Props {
+  draft: ApplicationDraft;
+  onChange: (field: DetailsField, value: string) => void;
+  /** Called only when every field is valid. */
+  onNext: () => void;
+}
+
+const FIELD_PROPS = {
+  firstName: { type: "text", autoComplete: "given-name" },
+  lastName: { type: "text", autoComplete: "family-name" },
+  email: { type: "email", autoComplete: "email", inputMode: "email", hint: true },
+  phone: { type: "tel", autoComplete: "tel", inputMode: "tel", hint: true },
+} as const;
+
+/** Step 1: personal details. Errors show after Next, and after blur once a field was touched. */
+export function DetailsStep({ draft, onChange, onNext }: Props) {
+  const { t } = useI18n();
+  const [touched, setTouched] = useState<Partial<Record<DetailsField, true>>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [focusRequest, setFocusRequest] = useState<{ field: DetailsField; n: number } | null>(null);
+
+  const result = validateDetailsStep(draft);
+  const shown = DETAILS_FIELDS.flatMap((field) => {
+    const code = result.errors[field];
+    if (code === undefined || !(submitted || touched[field])) return [];
+    return [{ field, message: t(errorMessageKey(field, code)) }];
+  });
+  const messageFor = (field: DetailsField) => shown.find((item) => item.field === field)?.message;
+
+  // Focus moves after the render that shows the errors, so the field's description is there.
+  useEffect(() => {
+    if (focusRequest) document.getElementById(fieldId(focusRequest.field))?.focus();
+  }, [focusRequest]);
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    setSubmitted(true);
+    if (result.ok) {
+      onNext();
+      return;
+    }
+    const first = DETAILS_FIELDS.find((field) => result.errors[field] !== undefined);
+    if (first) setFocusRequest((previous) => ({ field: first, n: (previous?.n ?? 0) + 1 }));
+  }
+
+  return (
+    <form noValidate onSubmit={submit}>
+      <ErrorSummary items={submitted ? shown : []} />
+      <p className="form-note">{t("form.required")}</p>
+      <div className="field-grid">
+        {DETAILS_FIELDS.map((field) => {
+          const props = FIELD_PROPS[field];
+          return (
+            <TextField
+              key={field}
+              name={field}
+              label={t(`form.label.${field}`)}
+              type={props.type}
+              autoComplete={props.autoComplete}
+              {...("inputMode" in props ? { inputMode: props.inputMode } : {})}
+              {...("hint" in props ? { hint: t(`form.hint.${field}`) } : {})}
+              value={draft[field]}
+              error={messageFor(field)}
+              onChange={(value) => onChange(field, value)}
+              onBlur={() => setTouched((previous) => ({ ...previous, [field]: true }))}
+            />
+          );
+        })}
+      </div>
+      <div className="actions">
+        <button type="submit" className="btn btn-primary">
+          {t("flow.next")}
+        </button>
+      </div>
+    </form>
+  );
+}

@@ -119,8 +119,9 @@ describe("moving between steps", () => {
     expect(heading()).toHaveFocus();
   });
 
-  it("keeps Next off until the step is complete", () => {
-    render(<App />);
+  it("keeps Next off on a placeholder step until the step is complete", () => {
+    openAt("?step=income");
+    render(<App initialDraft={DETAILS_ONLY} />);
     expect(screen.getByRole("button", { name: /Weiter/ })).toBeDisabled();
   });
 });

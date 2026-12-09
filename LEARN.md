@@ -25,8 +25,17 @@ _Stub from the setup card (APF-01). It grows with each card._
 - **Focus follows the step.** A single-page app does not reload, so a keyboard or screen reader user would stay on the old button. After every step change the heading (`tabindex="-1"`) takes focus, and it reads "Step 2 of 3: Income". It does not take focus on first load, so the skip link and the page start still work.
 - **Status is text.** The stepper writes "current", "done", "open" or "locked" next to each step, so colour is never the only signal. Locked steps are plain text, not disabled buttons, so there is nothing to tab to.
 
+## Step 1: personal details (APF-04)
+
+- **A label is not a placeholder.** Every input has a visible `<label for>` that stays on screen while typing. The `type` and `autocomplete` values (`email`, `tel`, `given-name`, `family-name`) let browsers and password managers fill the field, and `noValidate` on the form turns off the browser's own error bubbles, so there is one set of messages, ours.
+- **The message belongs to the field.** An error is a `<p>` with an id, and the input points to it with `aria-describedby` and is marked `aria-invalid`. Focusing the field then reads the label, the state and the message in one go. A hint ("For example name@example.com") is joined to the same attribute, so both are read.
+- **Errors appear late, then stay current.** Nothing is shown while the visitor is still typing a field for the first time. Errors show after Next, or after leaving a field once it was touched, and then update live, so a fixed error disappears as soon as the value is valid.
+- **Summary plus focus, but each error is heard once.** After a failed Next the summary at the top lists every error as a link to its field, and focus goes to the first field with an error. Focus does not go to the summary, because the field already reads its own message. Focus moves in an effect after the render, so the error text is in the page by the time the field is focused. The summary waits for Next, so the layout does not jump while the visitor tabs through.
+- **Values live in the draft, not in the step.** The step reads and writes the shared draft, so going Back and Next again keeps what was typed. Messages come from the APF-02 codes through `errorMessageKey`, so the German and English text switch in place.
+
 ## Practice
 
 - **APF-02:** add a sixth income bracket to `src/data/income-brackets.json` and run `npm test`. Read which check in `IncomeBracketsSchema` fails and why. Put it back afterwards.
 - **APF-01:** change `DEFAULT_THEME` in `src/lib/prefs.ts`, then find which tests fail and why. Put it back afterwards.
 - **APF-03:** in `src/test/steps.test.ts`, change `isStepReachable` so any step is reachable and run `npm test`. See which guard cases fail, then put it back.
+- **APF-04:** in `src/components/TextField.tsx`, remove `aria-describedby` and run `npm test`. See which tests catch it, then put it back.

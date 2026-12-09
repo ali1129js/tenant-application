@@ -357,3 +357,75 @@ a {
     flex: 1 1 100%;
   }
 }
+
+.form-note {
+  margin: 0 0 var(--space-4);
+  color: var(--text-muted);
+}
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-6);
+}
+.field {
+  display: grid;
+  gap: var(--space-1);
+  align-content: start;
+  min-width: 0;
+}
+.field label {
+  font-weight: 700;
+}
+.field-hint,
+.field-error {
+  margin: 0;
+  font-size: 0.9rem;
+  max-width: none;
+}
+.field-hint {
+  color: var(--text-muted);
+}
+.field-error {
+  color: var(--danger);
+  font-weight: 600;
+}
+.field input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm, 0.6rem);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.field-invalid input {
+  border-color: var(--danger);
+}
+.error-summary {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--danger);
+  border-radius: var(--radius-sm, 0.6rem);
+  background: var(--surface);
+}
+.error-summary h3 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-head);
+  font-size: 1.1rem;
+}
+.error-summary ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+.error-summary a {
+  color: var(--danger);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 639px) {
+  .field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
