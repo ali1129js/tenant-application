@@ -20,7 +20,8 @@
   --font-body: var(--font-sans);
   --text-muted: var(--muted);
   --on-accent: var(--primary-fg);
-  --danger: var(--vote-against-fg);
+  /* Error text and error borders. --danger-text exists only in Gloss dark (#E9929F); elsewhere the vote-against foreground is used. */
+  --danger: var(--danger-text, var(--vote-against-fg));
   --radius-pill: var(--pill-radius);
   --motion-duration: 0ms;
 }
