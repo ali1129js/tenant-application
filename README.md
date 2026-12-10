@@ -4,7 +4,7 @@ An accessible, bilingual tenant application flow for the fictional landlord **De
 
 > Demo Wohnen GmbH is made up. Nothing you type is sent anywhere, and there are no real data in this repository.
 
-**Status:** setup (APF-01), the form model (APF-02) and the step shell (APF-03) are done, steps 1 and 2 (APF-04, APF-05) have their forms, and the review step (APF-06) shows every answer with an Edit button per section and a demo send. The progress ring, autosave and deploy come in the next cards. There is no live site yet.
+**Status:** setup (APF-01), the form model (APF-02) and the step shell (APF-03) are done, steps 1 and 2 (APF-04, APF-05) have their forms, and the review step (APF-06) shows every answer with an Edit button per section and a demo send. The progress ring (APF-07) is in too. Autosave and deploy come in the next cards. There is no live site yet.
 
 ## What is in it so far
 
@@ -19,6 +19,7 @@ An accessible, bilingual tenant application flow for the fictional landlord **De
 - Step 1 (APF-04): first name, last name, email and phone, each with a visible label and the right `type` and `autocomplete`. Errors show after Next (and after blur once a field was touched), next to the field, linked with `aria-describedby` and marked `aria-invalid`. An error summary lists them as links, and focus goes to the first field with an error. Typed values stay in the draft when moving between steps.
 - Step 2 (APF-05): a fieldset with the legend "Monatliches Nettoeinkommen des Haushalts" and one radio per bracket, rendered from `src/data/income-brackets.json`. A missing choice shows an error linked to the group with `aria-describedby`, and focus goes to the first radio. Back to details keeps the choice.
 - Step 3 (APF-06): the review lists the details and the income bracket in definition lists. Each section has an Edit button with a full accessible name ("Edit personal details"). Edit opens that step with `?edit=1`; Save returns to the review with the change, Cancel returns without changing anything. "Send demo application" is enabled only when both steps are valid and shows a local confirmation with a made-up reference number. Nothing is sent anywhere.
+- Progress ring (APF-07): an SVG ring beside the form on desktop and above it on phones, with the text "2 of 5 fields valid". It is a `progressbar` with `aria-valuenow` from `progressPercent`, so it counts only valid fields. It animates only when the motion toggle is on and never under reduced motion, and its colours come from the theme tokens.
 
 ## Run it locally
 

@@ -572,3 +572,78 @@ a {
     gap: var(--space-1);
   }
 }
+
+/* Progress ring (APF-07): beside the form on desktop, above it on phones. */
+.flow-body {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+.progress-ring {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  text-align: center;
+}
+.ring-svg {
+  display: block;
+  width: 7.5rem;
+  height: 7.5rem;
+}
+.ring-track,
+.ring-value {
+  fill: none;
+  stroke-width: 9;
+}
+.ring-track {
+  stroke: var(--surface-2);
+}
+.ring-value {
+  stroke: var(--accent-text);
+  stroke-linecap: round;
+  transition: none;
+}
+.ring-percent {
+  fill: var(--text);
+  font-family: var(--font-head);
+  font-size: 22px;
+  font-weight: 700;
+}
+.ring-caption {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+[data-motion="animated"] .ring-value {
+  transition: stroke-dashoffset 500ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ring-value,
+  [data-motion="animated"] .ring-value {
+    transition: none !important;
+  }
+}
+
+@media (max-width: 639px) {
+  .flow-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+  }
+  .progress-ring {
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    gap: var(--space-4);
+    text-align: left;
+  }
+  .ring-svg {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+}

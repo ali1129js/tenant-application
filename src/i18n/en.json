@@ -76,5 +76,8 @@
   "review.submit": "Send demo application",
   "review.blocked": "Both earlier steps must be complete before you can send.",
   "review.sent.title": "Demo: your application was not sent anywhere.",
-  "review.sent.reference": "Your made-up reference number:"
+  "review.sent.reference": "Your made-up reference number:",
+  "progress.label": "Application progress",
+  "progress.fields": "{count} of {total} fields valid",
+  "progress.percent": "{percent}%"
 }

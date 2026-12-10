@@ -7,6 +7,7 @@ import { useI18n } from "../i18n/useI18n";
 import { DetailsStep } from "./DetailsStep";
 import { EditStep } from "./EditStep";
 import { IncomeStep } from "./IncomeStep";
+import { ProgressRing } from "./ProgressRing";
 import { ReviewStep } from "./ReviewStep";
 import { Stepper } from "./Stepper";
 
@@ -41,43 +42,46 @@ export function ApplicationFlow({ initialDraft = EMPTY_DRAFT }: Props) {
   return (
     <>
       {edit ? null : <Stepper current={step} draft={draft} onSelect={goTo} />}
-      <section className="panel card-3d" aria-labelledby="step-title">
-        <h2 id="step-title" ref={headingRef} tabIndex={-1} className="step-title">
-          {heading}
-        </h2>
-        {edit && isEditableStep(step) ? (
-          <EditStep
-            step={step}
-            draft={draft}
-            onSave={(edited) => {
-              setDraft(edited);
-              backToReview();
-            }}
-            onCancel={backToReview}
-          />
-        ) : step === "details" ? (
-          <DetailsStep
-            draft={draft}
-            onChange={(field, value) => setDraft((previous) => ({ ...previous, [field]: value }))}
-            onNext={() => goTo("income")}
-          />
-        ) : step === "income" ? (
-          <IncomeStep
-            draft={draft}
-            onChange={(incomeBracket) => setDraft((previous) => ({ ...previous, incomeBracket }))}
-            onBack={() => goTo("details")}
-            onNext={() => goTo("review")}
-          />
-        ) : (
-          <ReviewStep
-            draft={draft}
-            reference={reference}
-            onEdit={(editStep) => goTo(editStep, { edit: true })}
-            onBack={() => goTo("income")}
-            onSubmit={() => setReference(makeDemoReference())}
-          />
-        )}
-      </section>
+      <div className="flow-body">
+        <ProgressRing draft={draft} />
+        <section className="panel card-3d" aria-labelledby="step-title">
+          <h2 id="step-title" ref={headingRef} tabIndex={-1} className="step-title">
+            {heading}
+          </h2>
+          {edit && isEditableStep(step) ? (
+            <EditStep
+              step={step}
+              draft={draft}
+              onSave={(edited) => {
+                setDraft(edited);
+                backToReview();
+              }}
+              onCancel={backToReview}
+            />
+          ) : step === "details" ? (
+            <DetailsStep
+              draft={draft}
+              onChange={(field, value) => setDraft((previous) => ({ ...previous, [field]: value }))}
+              onNext={() => goTo("income")}
+            />
+          ) : step === "income" ? (
+            <IncomeStep
+              draft={draft}
+              onChange={(incomeBracket) => setDraft((previous) => ({ ...previous, incomeBracket }))}
+              onBack={() => goTo("details")}
+              onNext={() => goTo("review")}
+            />
+          ) : (
+            <ReviewStep
+              draft={draft}
+              reference={reference}
+              onEdit={(editStep) => goTo(editStep, { edit: true })}
+              onBack={() => goTo("income")}
+              onSubmit={() => setReference(makeDemoReference())}
+            />
+          )}
+        </section>
+      </div>
     </>
   );
 }

@@ -51,6 +51,15 @@ _Stub from the setup card (APF-01). It grows with each card._
 - **The send button explains itself.** It is disabled until `validateApplication` passes, and a visible sentence, linked with `aria-describedby`, says why. After sending, the button is replaced by a `role="status"` box that takes focus, so nothing is lost when the focused button disappears.
 - **A made-up reference, honestly.** `makeDemoReference` gives `DEMO-` plus six characters without look-alikes (no 0/O or 1/I/L). It is random, tied to nothing, and nothing is sent: a test spies on `fetch`.
 
+## Progress ring (APF-07)
+
+- **A ring is a progress bar in a different shape.** The wrapper has `role="progressbar"`, `aria-valuemin`, `aria-valuemax`, `aria-valuenow` and a name. `aria-valuetext` carries the words ("2 of 5 fields valid"), because a screen reader would otherwise read only "40". The SVG is `aria-hidden`: it repeats what the attributes already say.
+- **The arc is one dash.** The circle's outline is dashed with a single dash as long as the circumference, and `stroke-dashoffset` hides the part that is not done. `ringOffset(percent)` is a pure function, so a test can check 0, 40 and 100 without looking at pixels.
+- **The ring counts valid fields.** It reads `progressPercent`, so "abc" in the email field does not move it. While an edit is open from the review the ring shows the saved answers, because the edit works on its own copy.
+- **Motion is opt-in in CSS.** The arc has no transition by default. Only `[data-motion="animated"]` adds one, and the reduced-motion media query removes it again with `!important`. A test reads the stylesheet for both rules.
+- **Check contrast of graphics too.** Text needs 4.5:1, but the arc is a graphic that carries meaning and needs 3:1 against what is next to it. A test computes it for the arc on the card and on the track in all eight theme and light/dark pairs. It first failed for Gloss light, where the `--border` colour I had picked for the track was as dark as the arc, so the track now uses `--surface-2`.
+- **Above on phones, beside on desktop with one DOM order.** The ring comes first in the page, so a grid with two columns puts it on the left on desktop and one column puts it on top on phones, with no reordering tricks that would confuse the keyboard order.
+
 ## Practice
 
 - **APF-02:** add a sixth income bracket to `src/data/income-brackets.json` and run `npm test`. Read which check in `IncomeBracketsSchema` fails and why. Put it back afterwards.
@@ -59,3 +68,4 @@ _Stub from the setup card (APF-01). It grows with each card._
 - **APF-04:** in `src/components/TextField.tsx`, remove `aria-describedby` and run `npm test`. See which tests catch it, then put it back.
 - **APF-05:** edit one `labelKey` in `src/data/income-brackets.json` to a key that does not exist, and watch which test notices. Put it back afterwards.
 - **APF-06:** in `src/form/steps.ts`, remove the `reviewReachable` check from `resolveView` and run `npm test`. Read which edit tests fail, and why a typed `?edit=1` on an empty form matters.
+- **APF-07:** in `src/index.css`, change `.ring-track` to `stroke: var(--border)` and run `npm test`. See which theme fails the contrast check, then put it back.
