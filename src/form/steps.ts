@@ -56,3 +56,31 @@ export function resolveStep(requested: string | null | undefined, draft: Applica
   if (wanted === undefined) return FIRST_STEP;
   return isStepReachable(wanted, draft) ? wanted : firstIncompleteStep(draft);
 }
+
+export type EditableStepId = Exclude<StepId, "review">;
+
+/** Which step the visitor sees, and whether it is open for editing from the review. */
+export interface StepView {
+  step: StepId;
+  edit: boolean;
+}
+
+/** True for the two steps that have fields, so the review can send the visitor back to them. */
+export function isEditableStep(step: StepId): step is EditableStepId {
+  return step !== "review";
+}
+
+/**
+ * The step guard plus the edit flag. `?edit=1` only counts on a step with fields and only
+ * once the review is reachable (both steps valid), because editing starts from the review.
+ * Anything else drops the flag, so a typed address cannot open a half-finished edit.
+ */
+export function resolveView(
+  requestedStep: string | null | undefined,
+  requestedEdit: string | null | undefined,
+  draft: ApplicationDraft,
+): StepView {
+  const step = resolveStep(requestedStep, draft);
+  const reviewReachable = firstIncompleteStep(draft) === "review";
+  return { step, edit: requestedEdit === "1" && isEditableStep(step) && reviewReachable };
+}

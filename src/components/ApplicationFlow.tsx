@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { EMPTY_DRAFT, type ApplicationDraft } from "../form/application";
-import { STEP_IDS, stepNumber, type StepId } from "../form/steps";
+import { makeDemoReference } from "../form/reference";
+import { STEP_IDS, isEditableStep, stepNumber } from "../form/steps";
 import { useStepNavigation } from "../form/useStepNavigation";
 import { useI18n } from "../i18n/useI18n";
 import { DetailsStep } from "./DetailsStep";
+import { EditStep } from "./EditStep";
 import { IncomeStep } from "./IncomeStep";
+import { ReviewStep } from "./ReviewStep";
 import { Stepper } from "./Stepper";
 
 interface Props {
@@ -16,29 +19,43 @@ interface Props {
 export function ApplicationFlow({ initialDraft = EMPTY_DRAFT }: Props) {
   const { t } = useI18n();
   const [draft, setDraft] = useState<ApplicationDraft>(initialDraft);
-  const { step, goTo } = useStepNavigation(draft);
+  const [reference, setReference] = useState<string | undefined>(undefined);
+  const { step, edit, goTo } = useStepNavigation(draft);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const shownStep = useRef<StepId>(step);
+  const shownView = useRef<string>(`${step}:${edit}`);
 
-  // Move focus to the heading when the step changes, but not on the first render.
+  // Move focus to the heading when the step (or edit mode) changes, but not on the first render.
   useEffect(() => {
-    if (shownStep.current === step) return;
-    shownStep.current = step;
+    const view = `${step}:${edit}`;
+    if (shownView.current === view) return;
+    shownView.current = view;
     headingRef.current?.focus();
-  }, [step]);
+  }, [step, edit]);
+
+  const stepName = t(`flow.step.${step}`);
+  const heading = edit
+    ? t("flow.editHeading", { name: stepName })
+    : t("flow.heading", { step: stepNumber(step), total: STEP_IDS.length, name: stepName });
+  const backToReview = () => goTo("review", { replace: true });
 
   return (
     <>
-      <Stepper current={step} draft={draft} onSelect={goTo} />
+      {edit ? null : <Stepper current={step} draft={draft} onSelect={goTo} />}
       <section className="panel card-3d" aria-labelledby="step-title">
         <h2 id="step-title" ref={headingRef} tabIndex={-1} className="step-title">
-          {t("flow.heading", {
-            step: stepNumber(step),
-            total: STEP_IDS.length,
-            name: t(`flow.step.${step}`),
-          })}
+          {heading}
         </h2>
-        {step === "details" ? (
+        {edit && isEditableStep(step) ? (
+          <EditStep
+            step={step}
+            draft={draft}
+            onSave={(edited) => {
+              setDraft(edited);
+              backToReview();
+            }}
+            onCancel={backToReview}
+          />
+        ) : step === "details" ? (
           <DetailsStep
             draft={draft}
             onChange={(field, value) => setDraft((previous) => ({ ...previous, [field]: value }))}
@@ -52,14 +69,13 @@ export function ApplicationFlow({ initialDraft = EMPTY_DRAFT }: Props) {
             onNext={() => goTo("review")}
           />
         ) : (
-          <>
-            <p>{t("flow.review.placeholder")}</p>
-            <div className="actions">
-              <button type="button" className="btn" onClick={() => goTo("income")}>
-                {t("flow.back")}
-              </button>
-            </div>
-          </>
+          <ReviewStep
+            draft={draft}
+            reference={reference}
+            onEdit={(editStep) => goTo(editStep, { edit: true })}
+            onBack={() => goTo("income")}
+            onSubmit={() => setReference(makeDemoReference())}
+          />
         )}
       </section>
     </>

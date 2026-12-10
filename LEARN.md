@@ -41,6 +41,16 @@ _Stub from the setup card (APF-01). It grows with each card._
 - **The error describes the group.** The message is linked to the fieldset with `aria-describedby`. On a failed Next, focus goes to the first radio, which is the first thing inside the group, so the legend and the error are read together. There is no summary here: with a single field it would repeat the message.
 - **Back loses nothing.** The chosen bracket lives in the shared draft, so Back to details and Next again shows the same selection.
 
+## Step 3: review with edit (APF-06)
+
+- **A summary is a definition list.** Each answer is a `<dt>` (the label) and a `<dd>` (the value) inside a `<dl>`, one list per step, so a screen reader announces the pairs and the number of items. Each list sits in a `<section>` named by its heading.
+- **The button name says what it changes.** Several buttons all reading "Edit" are indistinguishable in a list of buttons, so each one has an `aria-label` such as "Edit personal details". The visible word "Edit" is part of that name, so voice control ("click Edit") still works.
+- **Edit works on a copy.** `EditStep` keeps its own copy of the draft in state and hands it back only on Save. Cancel, the browser's back button and a reload all just drop the copy, so the saved answers cannot be half changed. That is simpler than undoing edits afterwards.
+- **The URL says it is an edit.** `?step=details&edit=1` is run through the same pure guard as the step (`resolveView`). The flag counts only on a step with fields and only once both steps are valid, so a pasted address cannot open an edit on an empty form.
+- **Ending an edit replaces the history entry.** Save and Cancel use `replaceState`, so the back button goes to where the visitor was before the review, not into a finished edit.
+- **The send button explains itself.** It is disabled until `validateApplication` passes, and a visible sentence, linked with `aria-describedby`, says why. After sending, the button is replaced by a `role="status"` box that takes focus, so nothing is lost when the focused button disappears.
+- **A made-up reference, honestly.** `makeDemoReference` gives `DEMO-` plus six characters without look-alikes (no 0/O or 1/I/L). It is random, tied to nothing, and nothing is sent: a test spies on `fetch`.
+
 ## Practice
 
 - **APF-02:** add a sixth income bracket to `src/data/income-brackets.json` and run `npm test`. Read which check in `IncomeBracketsSchema` fails and why. Put it back afterwards.
@@ -48,3 +58,4 @@ _Stub from the setup card (APF-01). It grows with each card._
 - **APF-03:** in `src/test/steps.test.ts`, change `isStepReachable` so any step is reachable and run `npm test`. See which guard cases fail, then put it back.
 - **APF-04:** in `src/components/TextField.tsx`, remove `aria-describedby` and run `npm test`. See which tests catch it, then put it back.
 - **APF-05:** edit one `labelKey` in `src/data/income-brackets.json` to a key that does not exist, and watch which test notices. Put it back afterwards.
+- **APF-06:** in `src/form/steps.ts`, remove the `reviewReachable` check from `resolveView` and run `npm test`. Read which edit tests fail, and why a typed `?edit=1` on an empty form matters.

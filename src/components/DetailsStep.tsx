@@ -10,8 +10,10 @@ import { TextField } from "./TextField";
 interface Props {
   draft: ApplicationDraft;
   onChange: (field: DetailsField, value: string) => void;
-  /** Called only when every field is valid. */
+  /** Called only when every field is valid. In edit mode this is the Save button. */
   onNext: () => void;
+  /** Set when the step is open for editing from the review: Cancel and Save replace Next. */
+  onCancel?: () => void;
 }
 
 const FIELD_PROPS = {
@@ -22,7 +24,7 @@ const FIELD_PROPS = {
 } as const;
 
 /** Step 1: personal details. Errors show after Next, and after blur once a field was touched. */
-export function DetailsStep({ draft, onChange, onNext }: Props) {
+export function DetailsStep({ draft, onChange, onNext, onCancel }: Props) {
   const { t } = useI18n();
   const [touched, setTouched] = useState<Partial<Record<DetailsField, true>>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -77,8 +79,13 @@ export function DetailsStep({ draft, onChange, onNext }: Props) {
         })}
       </div>
       <div className="actions">
+        {onCancel ? (
+          <button type="button" className="btn" onClick={onCancel}>
+            {t("flow.cancel")}
+          </button>
+        ) : null}
         <button type="submit" className="btn btn-primary">
-          {t("flow.next")}
+          {t(onCancel ? "flow.save" : "flow.next")}
         </button>
       </div>
     </form>

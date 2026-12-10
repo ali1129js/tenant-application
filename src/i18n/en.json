@@ -37,7 +37,10 @@
   "flow.status.locked": "locked",
   "flow.back": "Back",
   "flow.next": "Next",
-  "flow.review.placeholder": "The summary of your answers follows in a later task.",
+  "flow.save": "Save",
+  "flow.cancel": "Cancel",
+  "flow.editHeading": "Edit: {name}",
+  "flow.editNote": "Save returns to the review. Cancel returns without changing your answers.",
   "form.required": "All fields are required.",
   "form.errorPrefix": "Error:",
   "form.summary.title": "Please correct your details",
@@ -65,5 +68,13 @@
   "errors.phone.required": "Please enter your phone number.",
   "errors.phone.invalidPhone": "Please enter a valid phone number, for example +49 30 1234567.",
   "errors.incomeBracket.required": "Please choose an income bracket.",
-  "errors.incomeBracket.unknownBracket": "Please choose one of the income brackets listed."
+  "errors.incomeBracket.unknownBracket": "Please choose one of the income brackets listed.",
+  "review.intro": "Please check your answers. Use Edit to change them.",
+  "review.edit": "Edit",
+  "review.edit.details": "Edit personal details",
+  "review.edit.income": "Edit income",
+  "review.submit": "Send demo application",
+  "review.blocked": "Both earlier steps must be complete before you can send.",
+  "review.sent.title": "Demo: your application was not sent anywhere.",
+  "review.sent.reference": "Your made-up reference number:"
 }

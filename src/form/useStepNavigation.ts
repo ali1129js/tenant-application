@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ApplicationDraft } from "./application";
-import { resolveStep, type StepId } from "./steps";
+import { resolveView, type StepId, type StepView } from "./steps";
 
-const PARAM = "step";
+const STEP_PARAM = "step";
+const EDIT_PARAM = "edit";
 
-function requestedStep(): string | null {
-  return new URLSearchParams(window.location.search).get(PARAM);
+function requestedView(draft: ApplicationDraft): StepView {
+  const params = new URLSearchParams(window.location.search);
+  return resolveView(params.get(STEP_PARAM), params.get(EDIT_PARAM), draft);
 }
 
-function urlFor(step: StepId): string {
+function urlFor({ step, edit }: StepView): string {
   const url = new URL(window.location.href);
-  url.searchParams.set(PARAM, step);
+  url.searchParams.set(STEP_PARAM, step);
+  if (edit) url.searchParams.set(EDIT_PARAM, "1");
+  else url.searchParams.delete(EDIT_PARAM);
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
@@ -19,55 +23,65 @@ function currentUrl(): string {
   return `${pathname}${search}${hash}`;
 }
 
-/** Make the address bar say `step` without adding a history entry. */
-function syncUrl(step: StepId): void {
-  const target = urlFor(step);
-  if (currentUrl() !== target) window.history.replaceState({ step }, "", target);
+/** Make the address bar say `view` without adding a history entry. */
+function syncUrl(view: StepView): void {
+  const target = urlFor(view);
+  if (currentUrl() !== target) window.history.replaceState(view, "", target);
+}
+
+export interface GoToOptions {
+  /** Open the step for editing from the review (`?edit=1`). */
+  edit?: boolean;
+  /** Replace the current history entry instead of adding one. Used when an edit ends. */
+  replace?: boolean;
 }
 
 export interface StepNavigation {
   step: StepId;
-  /** Open a step. Each move adds a history entry, and the skip guard applies here too. */
-  goTo: (next: StepId) => void;
+  /** True while a step is open for editing from the review. */
+  edit: boolean;
+  /** Open a step. Each move adds a history entry (unless `replace`), and the skip guard applies. */
+  goTo: (next: StepId, options?: GoToOptions) => void;
 }
 
 /**
- * Keeps the current step in `?step=`. Back and forward restore it (popstate), and every
- * address, typed or from history, goes through `resolveStep`, so a visitor cannot land on a
- * step beyond the first incomplete one.
+ * Keeps the current step in `?step=` and the edit flag in `?edit=1`. Back and forward restore
+ * them (popstate), and every address, typed or from history, goes through `resolveView`, so a
+ * visitor cannot land on a step beyond the first incomplete one or start an edit too early.
  */
 export function useStepNavigation(draft: ApplicationDraft): StepNavigation {
-  const [step, setStep] = useState<StepId>(() => resolveStep(requestedStep(), draft));
+  const [view, setView] = useState<StepView>(() => requestedView(draft));
   const draftRef = useRef(draft);
 
   useEffect(() => {
     draftRef.current = draft;
   }, [draft]);
 
-  // A typed address that asked for a locked or unknown step is rewritten to the step shown.
+  // A typed address that asked for a locked or unknown step is rewritten to the view shown.
   useEffect(() => {
-    syncUrl(step);
-  }, [step]);
+    syncUrl(view);
+  }, [view]);
 
   useEffect(() => {
     const onPopState = () => {
-      const resolved = resolveStep(requestedStep(), draftRef.current);
+      const resolved = requestedView(draftRef.current);
       syncUrl(resolved);
-      setStep(resolved);
+      setView(resolved);
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
   const goTo = useCallback(
-    (next: StepId) => {
-      const resolved = resolveStep(next, draft);
-      if (resolved === step) return;
-      window.history.pushState({ step: resolved }, "", urlFor(resolved));
-      setStep(resolved);
+    (next: StepId, options: GoToOptions = {}) => {
+      const wanted = resolveView(next, options.edit ? "1" : null, draft);
+      if (wanted.step === view.step && wanted.edit === view.edit) return;
+      if (options.replace) window.history.replaceState(wanted, "", urlFor(wanted));
+      else window.history.pushState(wanted, "", urlFor(wanted));
+      setView(wanted);
     },
-    [draft, step],
+    [draft, view],
   );
 
-  return { step, goTo };
+  return { step: view.step, edit: view.edit, goTo };
 }

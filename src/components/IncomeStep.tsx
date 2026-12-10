@@ -10,14 +10,16 @@ interface Props {
   draft: ApplicationDraft;
   onChange: (bracketId: string) => void;
   onBack: () => void;
-  /** Called only when a bracket is chosen. */
+  /** Called only when a bracket is chosen. In edit mode this is the Save button. */
   onNext: () => void;
+  /** Set when the step is open for editing from the review: Cancel and Save replace Back and Next. */
+  onCancel?: () => void;
 }
 
 const NAME = "incomeBracket";
 
 /** Step 2: one radio per income bracket, rendered from `src/data/income-brackets.json`. */
-export function IncomeStep({ draft, onChange, onBack, onNext }: Props) {
+export function IncomeStep({ draft, onChange, onBack, onNext, onCancel }: Props) {
   const { t, lang } = useI18n();
   const [submitted, setSubmitted] = useState(false);
   const [focusRequest, setFocusRequest] = useState(0);
@@ -73,11 +75,11 @@ export function IncomeStep({ draft, onChange, onBack, onNext }: Props) {
         </div>
       </fieldset>
       <div className="actions">
-        <button type="button" className="btn" onClick={onBack}>
-          {t("flow.back")}
+        <button type="button" className="btn" onClick={onCancel ?? onBack}>
+          {t(onCancel ? "flow.cancel" : "flow.back")}
         </button>
         <button type="submit" className="btn btn-primary">
-          {t("flow.next")}
+          {t(onCancel ? "flow.save" : "flow.next")}
         </button>
       </div>
     </form>

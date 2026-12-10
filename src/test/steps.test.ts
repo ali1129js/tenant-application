@@ -1,9 +1,11 @@
 import { EMPTY_DRAFT } from "../form/application";
 import {
   firstIncompleteStep,
+  isEditableStep,
   isStepComplete,
   parseStep,
   resolveStep,
+  resolveView,
   stepStatus,
   type StepId,
 } from "../form/steps";
@@ -70,5 +72,33 @@ describe("stepStatus", () => {
     expect(stepStatus("income", "details", DETAILS_ONLY)).toBe("open");
     expect(stepStatus("review", "details", DETAILS_ONLY)).toBe("locked");
     expect(stepStatus("review", "income", COMPLETE)).toBe("open");
+  });
+});
+
+describe("resolveView", () => {
+  it("keeps the edit flag only on a step with fields, once the review is reachable", () => {
+    expect(resolveView("details", "1", COMPLETE)).toEqual({ step: "details", edit: true });
+    expect(resolveView("income", "1", COMPLETE)).toEqual({ step: "income", edit: true });
+    expect(resolveView("review", "1", COMPLETE)).toEqual({ step: "review", edit: false });
+  });
+
+  it("drops the flag when a step is still incomplete", () => {
+    expect(resolveView("details", "1", EMPTY_DRAFT)).toEqual({ step: "details", edit: false });
+    expect(resolveView("details", "1", DETAILS_ONLY)).toEqual({ step: "details", edit: false });
+  });
+
+  it("only accepts edit=1, and falls back like resolveStep for a bad step", () => {
+    expect(resolveView("details", "true", COMPLETE).edit).toBe(false);
+    expect(resolveView("details", null, COMPLETE).edit).toBe(false);
+    expect(resolveView("nope", "1", COMPLETE)).toEqual({ step: "details", edit: true });
+    expect(resolveView("review", null, EMPTY_DRAFT)).toEqual({ step: "details", edit: false });
+  });
+
+  it("isEditableStep is true for details and income only", () => {
+    expect(["details", "income", "review"].map((s) => isEditableStep(s as StepId))).toEqual([
+      true,
+      true,
+      false,
+    ]);
   });
 });

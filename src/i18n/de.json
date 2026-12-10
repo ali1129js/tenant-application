@@ -37,7 +37,10 @@
   "flow.status.locked": "gesperrt",
   "flow.back": "Zurück",
   "flow.next": "Weiter",
-  "flow.review.placeholder": "Die Übersicht Ihrer Angaben folgt in einer späteren Aufgabe.",
+  "flow.save": "Speichern",
+  "flow.cancel": "Abbrechen",
+  "flow.editHeading": "Bearbeiten: {name}",
+  "flow.editNote": "Speichern führt zur Überprüfung zurück. Abbrechen führt zurück, ohne Ihre Angaben zu ändern.",
   "form.required": "Alle Felder sind Pflichtfelder.",
   "form.errorPrefix": "Fehler:",
   "form.summary.title": "Bitte korrigieren Sie Ihre Angaben",
@@ -65,5 +68,13 @@
   "errors.phone.required": "Bitte geben Sie Ihre Telefonnummer ein.",
   "errors.phone.invalidPhone": "Bitte geben Sie eine gültige Telefonnummer ein, zum Beispiel +49 30 1234567.",
   "errors.incomeBracket.required": "Bitte wählen Sie eine Einkommensstufe aus.",
-  "errors.incomeBracket.unknownBracket": "Bitte wählen Sie eine der angegebenen Einkommensstufen."
+  "errors.incomeBracket.unknownBracket": "Bitte wählen Sie eine der angegebenen Einkommensstufen.",
+  "review.intro": "Bitte prüfen Sie Ihre Angaben. Mit „Bearbeiten“ können Sie sie ändern.",
+  "review.edit": "Bearbeiten",
+  "review.edit.details": "Persönliche Angaben bearbeiten",
+  "review.edit.income": "Einkommen bearbeiten",
+  "review.submit": "Demo-Antrag senden",
+  "review.blocked": "Beide vorherigen Schritte müssen vollständig sein, bevor Sie senden können.",
+  "review.sent.title": "Demo: Ihr Antrag wurde nirgendwohin gesendet.",
+  "review.sent.reference": "Ihre ausgedachte Referenznummer:"
 }
