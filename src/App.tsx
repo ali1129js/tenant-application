@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { ApplicationFlow } from "./components/ApplicationFlow";
-import { EMPTY_DRAFT, type ApplicationDraft } from "./form/application";
+import type { ApplicationDraft } from "./form/application";
 import { I18nProvider } from "./i18n/I18nContext";
 import { applyLang, loadLang, saveLang } from "./i18n/lang";
 import type { Lang } from "./i18n/lang";
 import { createI18n } from "./i18n/strings";
+import { loadDraft, type LoadedDraft } from "./lib/draft-storage";
 import { loadMotion, loadScheme, loadTheme, saveMotion, saveScheme, saveTheme } from "./lib/prefs";
 import type { Motion, Scheme, Theme } from "./lib/prefs";
 import { applyMotion, applyScheme, applyTheme, prefersReducedMotion } from "./theme/apply";
@@ -13,7 +14,11 @@ import { MotionToggle } from "./theme/MotionToggle";
 import { SchemeSwitch } from "./theme/SchemeSwitch";
 import { ThemePicker } from "./theme/ThemePicker";
 
-export function App({ initialDraft = EMPTY_DRAFT }: { initialDraft?: ApplicationDraft }) {
+export function App({ initialDraft }: { initialDraft?: ApplicationDraft }) {
+  // A draft passed in (tests, demos) wins. Otherwise load the saved one, once.
+  const [loaded] = useState<LoadedDraft>(() =>
+    initialDraft ? { status: "empty", draft: initialDraft } : loadDraft(),
+  );
   const [theme, setTheme] = useState<Theme>(() => loadTheme());
   const [scheme, setScheme] = useState<Scheme>(() => loadScheme());
   const [motion, setMotion] = useState<Motion>(() => loadMotion());
@@ -84,7 +89,7 @@ export function App({ initialDraft = EMPTY_DRAFT }: { initialDraft?: Application
               <h1 id="home-title">{i18n.t("home.title")}</h1>
               <p>{i18n.t("home.intro")}</p>
             </section>
-            <ApplicationFlow initialDraft={initialDraft} />
+            <ApplicationFlow initialDraft={loaded.draft} keptOldDraft={loaded.status === "kept"} />
           </main>
         </div>
         <footer className="site-footer">

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { EMPTY_DRAFT, type ApplicationDraft } from "../form/application";
+import { clearDraft, saveDraft } from "../lib/draft-storage";
 import { makeDemoReference } from "../form/reference";
 import { STEP_IDS, isEditableStep, stepNumber } from "../form/steps";
 import { useStepNavigation } from "../form/useStepNavigation";
 import { useI18n } from "../i18n/useI18n";
 import { DetailsStep } from "./DetailsStep";
+import { DraftBar } from "./DraftBar";
 import { EditStep } from "./EditStep";
 import { IncomeStep } from "./IncomeStep";
 import { ProgressRing } from "./ProgressRing";
@@ -12,18 +14,55 @@ import { ReviewStep } from "./ReviewStep";
 import { Stepper } from "./Stepper";
 
 interface Props {
-  /** Where the draft starts. Later cards load a saved draft here. */
+  /** Where the draft starts (the saved draft, when there is one). */
   initialDraft?: ApplicationDraft;
+  /** True when an older or unreadable saved draft was kept as a backup instead of loaded. */
+  keptOldDraft?: boolean;
 }
 
+const SAVE_DELAY_MS = 500;
+
 /** The step shell: stepper, a heading that takes focus on every step change, and the step body. */
-export function ApplicationFlow({ initialDraft = EMPTY_DRAFT }: Props) {
+export function ApplicationFlow({ initialDraft = EMPTY_DRAFT, keptOldDraft = false }: Props) {
   const { t } = useI18n();
   const [draft, setDraft] = useState<ApplicationDraft>(initialDraft);
   const [reference, setReference] = useState<string | undefined>(undefined);
   const { step, edit, goTo } = useStepNavigation(draft);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const shownView = useRef<string>(`${step}:${edit}`);
+  const [saved, setSaved] = useState(false);
+  const [keptOld, setKeptOld] = useState(keptOldDraft);
+  // The draft last handled by autosave. A draft that is not this one still has to be written.
+  const handled = useRef<ApplicationDraft>(initialDraft);
+  const latest = useRef<ApplicationDraft>(initialDraft);
+  useEffect(() => {
+    latest.current = draft;
+  }, [draft]);
+
+  // Save after a pause in typing. The first render and a deliberate delete write nothing.
+  useEffect(() => {
+    if (handled.current === draft) return;
+    setSaved(false);
+    const timer = window.setTimeout(() => {
+      handled.current = draft;
+      if (saveDraft(draft)) setSaved(true);
+    }, SAVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [draft]);
+
+  // Do not lose the last edits when the page is left or the flow unmounts.
+  useEffect(() => {
+    const flush = () => {
+      if (handled.current === latest.current) return;
+      handled.current = latest.current;
+      saveDraft(latest.current);
+    };
+    window.addEventListener("pagehide", flush);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
 
   // Move focus to the heading when the step (or edit mode) changes, but not on the first render.
   useEffect(() => {
@@ -38,6 +77,18 @@ export function ApplicationFlow({ initialDraft = EMPTY_DRAFT }: Props) {
     ? t("flow.editHeading", { name: stepName })
     : t("flow.heading", { step: stepNumber(step), total: STEP_IDS.length, name: stepName });
   const backToReview = () => goTo("review", { replace: true });
+  const hasDraft = Object.values(draft).some((value) => value !== "");
+
+  function deleteDraft() {
+    clearDraft();
+    handled.current = EMPTY_DRAFT;
+    setDraft(EMPTY_DRAFT);
+    setReference(undefined);
+    setSaved(false);
+    setKeptOld(false);
+    goTo("details", { replace: true });
+    headingRef.current?.focus();
+  }
 
   return (
     <>
@@ -82,6 +133,7 @@ export function ApplicationFlow({ initialDraft = EMPTY_DRAFT }: Props) {
           )}
         </section>
       </div>
+      <DraftBar saved={saved} keptOld={keptOld} hasDraft={hasDraft} onDelete={deleteDraft} />
     </>
   );
 }

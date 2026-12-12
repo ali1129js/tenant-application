@@ -79,5 +79,12 @@
   "review.sent.reference": "Your made-up reference number:",
   "progress.label": "Application progress",
   "progress.fields": "{count} of {total} fields valid",
-  "progress.percent": "{percent}%"
+  "progress.percent": "{percent}%",
+  "draft.saved": "Draft saved",
+  "draft.delete": "Delete draft",
+  "draft.confirmGroup": "Confirm deleting the draft",
+  "draft.confirm": "Delete the saved draft and start again?",
+  "draft.confirmYes": "Yes, delete draft",
+  "draft.confirmNo": "Keep draft",
+  "draft.keptOld": "An older or unreadable draft was found. It was kept as a backup in this browser, and the form starts empty."
 }

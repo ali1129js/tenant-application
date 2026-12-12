@@ -647,3 +647,31 @@ a {
     height: 4.5rem;
   }
 }
+
+.draft-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin-top: var(--space-4);
+}
+.draft-bar p {
+  margin: 0;
+}
+.draft-status {
+  min-height: 1.5em;
+  color: var(--text-muted);
+}
+.draft-kept {
+  flex-basis: 100%;
+  padding: var(--space-3) var(--space-4);
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--radius-sm, 0.6rem);
+  background: var(--surface);
+}
+.draft-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}

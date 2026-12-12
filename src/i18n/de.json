@@ -79,5 +79,12 @@
   "review.sent.reference": "Ihre ausgedachte Referenznummer:",
   "progress.label": "Fortschritt der Bewerbung",
   "progress.fields": "{count} von {total} Feldern gültig",
-  "progress.percent": "{percent} %"
+  "progress.percent": "{percent} %",
+  "draft.saved": "Entwurf gespeichert",
+  "draft.delete": "Entwurf löschen",
+  "draft.confirmGroup": "Löschen des Entwurfs bestätigen",
+  "draft.confirm": "Gespeicherten Entwurf löschen und neu beginnen?",
+  "draft.confirmYes": "Ja, Entwurf löschen",
+  "draft.confirmNo": "Entwurf behalten",
+  "draft.keptOld": "Es wurde ein älterer oder nicht lesbarer Entwurf gefunden. Er wurde als Sicherung in diesem Browser aufbewahrt, und das Formular beginnt leer."
 }
