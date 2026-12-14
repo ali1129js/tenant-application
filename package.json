@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
+    "e2e": "node scripts/e2e-overflow.mjs",
     "guard": "node scripts/leak-guard.mjs . --exclude package-lock.json",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
@@ -37,6 +38,7 @@
     "eslint-plugin-react-refresh": "^0.5.7",
     "globals": "^17.13.0",
     "jsdom": "^29.1.1",
+    "playwright-core": "^1.66.0",
     "prettier": "^3.9.10",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.72.1",

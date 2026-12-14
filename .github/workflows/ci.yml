@@ -24,3 +24,24 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  # Real-browser overflow check (APF-15): the page must not scroll sideways at 1280 and 390 px on
+  # all three steps, with errors shown and on the confirmation, in Gloss light and dark. jsdom has
+  # no layout, so the unit tests cannot see this. It uses the Google Chrome that GitHub's ubuntu
+  # runners already have, through playwright-core, so no browser download is needed.
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CHROME: /usr/bin/google-chrome
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check that Chrome is installed
+        run: google-chrome --version
+      - run: npm run build
+      - run: npm run e2e
