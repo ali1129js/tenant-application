@@ -198,7 +198,13 @@ describe("sending the demo application", () => {
     const onSubmit = vi.fn();
     render(
       <I18nProvider lang="en">
-        <ReviewStep draft={EMPTY_DRAFT} onEdit={vi.fn()} onBack={vi.fn()} onSubmit={onSubmit} />
+        <ReviewStep
+          draft={EMPTY_DRAFT}
+          onEdit={vi.fn()}
+          onBack={vi.fn()}
+          onSubmit={onSubmit}
+          onStartNew={vi.fn()}
+        />
       </I18nProvider>,
     );
     const send = screen.getByRole("button", { name: "Send demo application" });
@@ -213,7 +219,13 @@ describe("sending the demo application", () => {
     const onSubmit = vi.fn();
     render(
       <I18nProvider lang="en">
-        <ReviewStep draft={COMPLETE} onEdit={vi.fn()} onBack={vi.fn()} onSubmit={onSubmit} />
+        <ReviewStep
+          draft={COMPLETE}
+          onEdit={vi.fn()}
+          onBack={vi.fn()}
+          onSubmit={onSubmit}
+          onStartNew={vi.fn()}
+        />
       </I18nProvider>,
     );
     await user.click(screen.getByRole("button", { name: "Send demo application" }));

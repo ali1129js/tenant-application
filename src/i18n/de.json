@@ -77,6 +77,7 @@
   "review.blocked": "Beide vorherigen Schritte müssen vollständig sein, bevor Sie senden können.",
   "review.sent.title": "Demo: Ihr Antrag wurde nirgendwohin gesendet.",
   "review.sent.reference": "Ihre ausgedachte Referenznummer:",
+  "review.sent.new": "Neuen Antrag beginnen",
   "progress.label": "Fortschritt der Bewerbung",
   "progress.fields": "{count} von {total} Feldern gültig",
   "progress.percent": "{percent} %",

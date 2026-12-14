@@ -35,15 +35,19 @@ export function ApplicationFlow({ initialDraft = EMPTY_DRAFT, keptOldDraft = fal
   // The draft last handled by autosave. A draft that is not this one still has to be written.
   const handled = useRef<ApplicationDraft>(initialDraft);
   const latest = useRef<ApplicationDraft>(initialDraft);
+  // True between the demo send and the next reset. A sent application is no longer a draft, so
+  // autosave must not write it back (APF-13).
+  const sent = useRef(false);
   useEffect(() => {
     latest.current = draft;
   }, [draft]);
 
   // Save after a pause in typing. The first render and a deliberate delete write nothing.
   useEffect(() => {
-    if (handled.current === draft) return;
+    if (handled.current === draft || sent.current) return;
     setSaved(false);
     const timer = window.setTimeout(() => {
+      if (sent.current) return;
       handled.current = draft;
       if (saveDraft(draft)) setSaved(true);
     }, SAVE_DELAY_MS);
@@ -53,7 +57,7 @@ export function ApplicationFlow({ initialDraft = EMPTY_DRAFT, keptOldDraft = fal
   // Do not lose the last edits when the page is left or the flow unmounts.
   useEffect(() => {
     const flush = () => {
-      if (handled.current === latest.current) return;
+      if (handled.current === latest.current || sent.current) return;
       handled.current = latest.current;
       saveDraft(latest.current);
     };
@@ -79,7 +83,9 @@ export function ApplicationFlow({ initialDraft = EMPTY_DRAFT, keptOldDraft = fal
   const backToReview = () => goTo("review", { replace: true });
   const hasDraft = Object.values(draft).some((value) => value !== "");
 
-  function deleteDraft() {
+  /** Back to an empty form at step 1: no draft, no demo reference, nothing saved. */
+  function resetFlow() {
+    sent.current = false;
     clearDraft();
     handled.current = EMPTY_DRAFT;
     setDraft(EMPTY_DRAFT);
@@ -88,6 +94,15 @@ export function ApplicationFlow({ initialDraft = EMPTY_DRAFT, keptOldDraft = fal
     setKeptOld(false);
     goTo("details", { replace: true });
     headingRef.current?.focus();
+  }
+
+  /** The demo send: show the confirmation and drop the saved draft, or a reload would bring it back. */
+  function sendDemo() {
+    sent.current = true;
+    clearDraft();
+    handled.current = draft;
+    setSaved(false);
+    setReference(makeDemoReference());
   }
 
   return (
@@ -128,12 +143,13 @@ export function ApplicationFlow({ initialDraft = EMPTY_DRAFT, keptOldDraft = fal
               reference={reference}
               onEdit={(editStep) => goTo(editStep, { edit: true })}
               onBack={() => goTo("income")}
-              onSubmit={() => setReference(makeDemoReference())}
+              onSubmit={sendDemo}
+              onStartNew={resetFlow}
             />
           )}
         </section>
       </div>
-      <DraftBar saved={saved} keptOld={keptOld} hasDraft={hasDraft} onDelete={deleteDraft} />
+      <DraftBar saved={saved} keptOld={keptOld} hasDraft={hasDraft} onDelete={resetFlow} />
     </>
   );
 }

@@ -558,6 +558,9 @@ a {
 .confirmation p:last-child {
   margin-bottom: 0;
 }
+.confirmation .btn {
+  margin-top: var(--space-3);
+}
 .confirmation-title {
   font-weight: 700;
 }

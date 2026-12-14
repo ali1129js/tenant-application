@@ -12,12 +12,14 @@ interface Props {
   onBack: () => void;
   /** Called only when both steps are valid. */
   onSubmit: () => void;
+  /** Called from the confirmation: empty the form and go back to step 1. */
+  onStartNew: () => void;
   /** The made-up reference number once the demo application was "sent", else undefined. */
   reference?: string | undefined;
 }
 
 /** Step 3: every answer in a definition list, an Edit button per section, and the demo send. */
-export function ReviewStep({ draft, onEdit, onBack, onSubmit, reference }: Props) {
+export function ReviewStep({ draft, onEdit, onBack, onSubmit, onStartNew, reference }: Props) {
   const { t, lang } = useI18n();
   const confirmationRef = useRef<HTMLDivElement>(null);
   const valid = validateApplication(draft).ok;
@@ -74,6 +76,9 @@ export function ReviewStep({ draft, onEdit, onBack, onSubmit, reference }: Props
           <p>
             {t("review.sent.reference")} <strong className="reference">{reference}</strong>
           </p>
+          <button type="button" className="btn" onClick={onStartNew}>
+            {t("review.sent.new")}
+          </button>
         </div>
       ) : (
         <div className="actions">
