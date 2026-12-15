@@ -1,6 +1,6 @@
 # What this project teaches
 
-_Stub from the setup card (APF-01). It grows with each card._
+_Grown card by card, from setup (APF-01) to the live deploy (APF-11). Read it in order, or jump to the part you want to practise._
 
 ## Setup lessons
 
@@ -60,6 +60,32 @@ _Stub from the setup card (APF-01). It grows with each card._
 - **Check contrast of graphics too.** Text needs 4.5:1, but the arc is a graphic that carries meaning and needs 3:1 against what is next to it. A test computes it for the arc on the card and on the track in all eight theme and light/dark pairs. It first failed for Gloss light, where the `--border` colour I had picked for the track was as dark as the arc, so the track now uses `--surface-2`.
 - **Above on phones, beside on desktop with one DOM order.** The ring comes first in the page, so a grid with two columns puts it on the left on desktop and one column puts it on top on phones, with no reordering tricks that would confuse the keyboard order.
 
+## Saved drafts and versioned storage (APF-08)
+
+- **Version the shape you store.** The saved value is `{ version, data, savedAt }` under the key `tenant-application.draft.v1`. Version 0 called the income field `income`; version 1 calls it `incomeBracket`. `migrateDraft` accepts both with one Zod schema each and turns the old one into the new one, so a visitor who saved with an older release does not lose the draft. A new shape means a new version and one more small schema, never a silent change.
+- **Never wipe what you cannot read.** If the stored text is not JSON or matches no known version, `loadDraft` copies it to `tenant-application.draft.v1.backup.<time>` and starts empty. `saveDraft` does the same before it replaces an unreadable value. Only the visitor's confirmed delete removes the draft, and backups always stay.
+- **Reading must not write.** A first visit stores nothing; the first save happens after the first change and a 500 ms pause. A pending save is flushed on `pagehide`, so the last keystrokes survive closing the tab.
+- **Say it politely.** The "draft saved" text is in an `aria-live="polite"` status, so a screen reader hears it without losing its place.
+
+## Starting over after the demo send (APF-13)
+
+- **A sent application is not a draft.** Once "Send demo application" is used, the saved draft is removed and a flag tells the autosave timer and the `pagehide` flush to skip it. Without that flag a timer that was already running could write the sent answers back, and a reload would show them again. A test advances the timers and fires `pagehide` to prove it.
+- **One reset for two buttons.** "Delete draft" and "Start a new application" both call the same `resetFlow`: clear the storage, empty the draft, forget the reference, go to step 1, focus the heading. Two buttons with one function cannot drift apart.
+- **The ring is a free test.** Because the ring reads the draft, an empty draft gives 0%. The test only has to look at `aria-valuenow`.
+
+## What jsdom cannot see (APF-09, APF-10, APF-15)
+
+- **Unit tests have no layout.** jsdom does not measure anything, so "no sideways scroll at 390 px" cannot be tested there. Contrast is computed from the theme tokens in the tests; overflow needs a real browser.
+- **A small browser script is enough.** `scripts/e2e-overflow.mjs` starts `vite preview`, opens the built app with `playwright-core` and the Chrome that GitHub's runners already have (no browser download), and checks `documentElement.scrollWidth <= clientWidth` at 1280 and 390 px on every step, with errors shown and on the confirmation, in Gloss light and dark: 24 checks. It runs as its own `e2e` job so a failure there is easy to find.
+- **Prove the check can fail.** A check that has never failed may check nothing. Add `.confirmation { min-width: 700px; }` to the CSS, build, run `npm run e2e`, and watch it name the 390 px confirmation. Then remove the line.
+- **axe finds what code review misses.** `a11y.test.tsx` runs axe-core on every step and state in Gloss light and dark, and a keyboard-only test walks the whole flow without a mouse.
+
+## Deploying to GitHub Pages (APF-11)
+
+- **The base path is part of the build.** A project site lives under `/tenant-application/`, so `vite.config.ts` sets `base: "/tenant-application/"`. Without it the built page asks for `/assets/...` and gets a 404.
+- **The step in the query string avoids the single-page-app trap.** GitHub Pages has no rewrite rules. A path like `/income` would 404 on reload, but `?step=income` is the same file, `index.html`, so a reload simply works and the step guard decides what to show.
+- **Deploy only after the checks.** `pages.yml` repeats guard, format check, lint, typecheck, tests and the build before it uploads `dist`, so a red build cannot go live. Only the `deploy` job has `pages: write` and `id-token: write`.
+
 ## Practice
 
 - **APF-02:** add a sixth income bracket to `src/data/income-brackets.json` and run `npm test`. Read which check in `IncomeBracketsSchema` fails and why. Put it back afterwards.
@@ -69,3 +95,6 @@ _Stub from the setup card (APF-01). It grows with each card._
 - **APF-05:** edit one `labelKey` in `src/data/income-brackets.json` to a key that does not exist, and watch which test notices. Put it back afterwards.
 - **APF-06:** in `src/form/steps.ts`, remove the `reviewReachable` check from `resolveView` and run `npm test`. Read which edit tests fail, and why a typed `?edit=1` on an empty form matters.
 - **APF-07:** in `src/index.css`, change `.ring-track` to `stroke: var(--border)` and run `npm test`. See which theme fails the contrast check, then put it back.
+- **APF-08:** in `src/lib/draft-storage.ts`, make `migrateDraft` return `null` for version 0 and run `npm test`. See which tests notice that an old draft is no longer restored, then put it back.
+- **APF-13:** remove `sent.current = true` from `sendDemo` in `src/components/ApplicationFlow.tsx` and run `npm test`. Read which test fails, and explain in one sentence how the autosave timer brings the sent draft back.
+- **APF-15:** follow the "prove the check can fail" step above, once at 390 px and once at 1280 px, and note which widths catch it.
