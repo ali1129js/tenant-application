@@ -98,3 +98,7 @@ _Grown card by card, from setup (APF-01) to the live deploy (APF-11). Read it in
 - **APF-08:** in `src/lib/draft-storage.ts`, make `migrateDraft` return `null` for version 0 and run `npm test`. See which tests notice that an old draft is no longer restored, then put it back.
 - **APF-13:** remove `sent.current = true` from `sendDemo` in `src/components/ApplicationFlow.tsx` and run `npm test`. Read which test fails, and explain in one sentence how the autosave timer brings the sent draft back.
 - **APF-15:** follow the "prove the check can fail" step above, once at 390 px and once at 1280 px, and note which widths catch it.
+
+## Hiding Delete draft after the send (APF-16)
+
+After the demo send the saved draft is gone, but the answers stay in memory so the confirmation can show them. The Delete draft button looked at the in-memory draft, so it still offered to delete something that no longer existed. It now also requires that no demo reference exists: `hasDraft && reference === undefined`. "Start a new application" clears the reference, so the button behaves as before once the visitor types again. Lesson: when one piece of state means two things ("has answers" and "has a saved draft"), a button that should follow only one of them needs the second condition spelled out.

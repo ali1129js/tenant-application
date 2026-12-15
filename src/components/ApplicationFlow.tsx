@@ -149,7 +149,13 @@ export function ApplicationFlow({ initialDraft = EMPTY_DRAFT, keptOldDraft = fal
           )}
         </section>
       </div>
-      <DraftBar saved={saved} keptOld={keptOld} hasDraft={hasDraft} onDelete={resetFlow} />
+      <DraftBar
+        saved={saved}
+        keptOld={keptOld}
+        // A sent application is no longer a draft, so there is nothing to delete (APF-16).
+        hasDraft={hasDraft && reference === undefined}
+        onDelete={resetFlow}
+      />
     </>
   );
 }
