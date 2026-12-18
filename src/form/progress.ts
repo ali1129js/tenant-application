@@ -1,32 +1,38 @@
 import type { ApplicationDraft, ApplicationField } from "./application";
 import {
+  citySchema,
   emailSchema,
   firstNameSchema,
+  houseNumberSchema,
   incomeBracketSchema,
   lastNameSchema,
   phoneSchema,
+  postalCodeSchema,
+  streetSchema,
 } from "./fields";
 
-/** The five fields the progress counts, as in the original form. */
+/** The fields the progress counts: the original five plus the four address fields (APF-14). */
 export const PROGRESS_FIELDS = [
   "firstName",
   "lastName",
   "email",
   "phone",
+  "street",
+  "houseNumber",
+  "postalCode",
+  "city",
   "incomeBracket",
 ] as const satisfies readonly ApplicationField[];
-
-/** Each valid field adds 20%, so progress moves in steps of 20%. */
-export const PROGRESS_STEP = 20;
-
-const PROGRESS_VALUES = [0, 20, 40, 60, 80, 100] as const;
-export type ProgressPercent = (typeof PROGRESS_VALUES)[number];
 
 const FIELD_SCHEMAS = {
   firstName: firstNameSchema,
   lastName: lastNameSchema,
   email: emailSchema,
   phone: phoneSchema,
+  street: streetSchema,
+  houseNumber: houseNumberSchema,
+  postalCode: postalCodeSchema,
+  city: citySchema,
   incomeBracket: incomeBracketSchema,
 } as const;
 
@@ -35,15 +41,15 @@ export function isFieldValid(field: ApplicationField, draft: ApplicationDraft): 
   return FIELD_SCHEMAS[field].safeParse(draft[field]).success;
 }
 
-/** How many of the five fields are valid (0 to 5). */
+/** How many of the counted fields are valid (0 to PROGRESS_FIELDS.length). */
 export function validFieldCount(draft: ApplicationDraft): number {
   return PROGRESS_FIELDS.filter((field) => isFieldValid(field, draft)).length;
 }
 
 /**
- * Pure progress: 20% for each **valid** field. The original counted filled fields, so an
- * invalid email such as "abc" moved its ring. Here it does not.
+ * Pure progress: the share of **valid** fields, rounded to a whole percent. The original counted
+ * filled fields, so an invalid email such as "abc" moved its ring. Here it does not.
  */
-export function progressPercent(draft: ApplicationDraft): ProgressPercent {
-  return PROGRESS_VALUES[validFieldCount(draft)] ?? 0;
+export function progressPercent(draft: ApplicationDraft): number {
+  return Math.round((validFieldCount(draft) / PROGRESS_FIELDS.length) * 100);
 }

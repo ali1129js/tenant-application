@@ -2,14 +2,20 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { App } from "../App";
 import { DETAILS_FIELDS } from "../form/details";
-import { COMPLETE, VALID_DETAILS } from "./fixtures";
+import { COMPLETE, VALID_ADDRESS, VALID_DETAILS } from "./fixtures";
 
 const LABELS_DE = {
   firstName: "Vorname",
   lastName: "Nachname",
   email: "E-Mail-Adresse",
   phone: "Telefonnummer",
+  street: "Straße",
+  houseNumber: "Hausnummer",
+  postalCode: "Postleitzahl",
+  city: "Ort",
 } as const;
+
+const VALID_STEP_1 = { ...VALID_DETAILS, ...VALID_ADDRESS };
 
 function input(name: keyof typeof LABELS_DE): HTMLInputElement {
   return screen.getByLabelText(LABELS_DE[name]);
@@ -24,7 +30,7 @@ function descriptionOf(el: HTMLElement): string {
 }
 
 async function fillValid(user: ReturnType<typeof userEvent.setup>) {
-  for (const field of DETAILS_FIELDS) await user.type(input(field), VALID_DETAILS[field]);
+  for (const field of DETAILS_FIELDS) await user.type(input(field), VALID_STEP_1[field]);
 }
 
 describe("Step 1: personal details", () => {
@@ -35,6 +41,10 @@ describe("Step 1: personal details", () => {
       lastName: ["text", "family-name"],
       email: ["email", "email"],
       phone: ["tel", "tel"],
+      street: ["text", "address-line1"],
+      houseNumber: ["text", "off"],
+      postalCode: ["text", "postal-code"],
+      city: ["text", "address-level2"],
     } as const;
     for (const field of DETAILS_FIELDS) {
       const el = input(field);
@@ -67,6 +77,10 @@ describe("Step 1: personal details", () => {
       "Bitte geben Sie Ihren Nachnamen ein.",
       "Bitte geben Sie Ihre E-Mail-Adresse ein.",
       "Bitte geben Sie Ihre Telefonnummer ein.",
+      "Bitte geben Sie Ihre Straße ein.",
+      "Bitte geben Sie Ihre Hausnummer ein.",
+      "Bitte geben Sie Ihre Postleitzahl ein.",
+      "Bitte geben Sie Ihren Ort ein.",
     ]);
     DETAILS_FIELDS.forEach((field, i) => {
       expect(links[i]).toHaveAttribute("href", `#${input(field).id}`);
@@ -104,6 +118,9 @@ describe("Step 1: personal details", () => {
     await user.type(input("lastName"), VALID_DETAILS.lastName);
     await user.type(input("email"), "no-at-sign");
     await user.type(input("phone"), VALID_DETAILS.phone);
+    for (const field of ["street", "houseNumber", "postalCode", "city"] as const) {
+      await user.type(input(field), VALID_ADDRESS[field]);
+    }
     await user.click(screen.getByRole("button", { name: "Weiter" }));
     expect(input("email")).toHaveFocus();
     expect(
@@ -164,7 +181,7 @@ describe("Step 1: personal details", () => {
     expect(screen.getByRole("heading", { level: 2 })).toHaveFocus();
 
     await user.click(screen.getByRole("button", { name: "Zurück" }));
-    for (const field of DETAILS_FIELDS) expect(input(field)).toHaveValue(VALID_DETAILS[field]);
+    for (const field of DETAILS_FIELDS) expect(input(field)).toHaveValue(VALID_STEP_1[field]);
     expect(screen.queryByRole("region", { name: /korrigieren/ })).toBeNull();
   });
 

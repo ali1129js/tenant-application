@@ -678,3 +678,64 @@ a {
   align-items: center;
   gap: var(--space-3);
 }
+
+/* Home address and the street combobox (APF-14). */
+.address-fields {
+  margin: var(--space-6) 0 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.address-fields legend {
+  padding: 0;
+  margin-bottom: var(--space-3);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.opt-in {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.75rem;
+}
+.opt-in input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--primary-bg);
+}
+.opt-in label {
+  font-weight: 700;
+}
+.address-fields .field-grid {
+  margin-top: var(--space-4);
+}
+.suggestions {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm, 0.6rem);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--card-shadow);
+}
+.suggestions[hidden] {
+  display: none;
+}
+.suggestion {
+  padding: var(--space-2) var(--space-3);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.suggestion + .suggestion {
+  border-top: 1px solid var(--border-strong);
+}
+.suggestion:hover,
+.suggestion-active {
+  background: var(--primary-bg);
+  color: var(--primary-fg);
+}
+.address-credit {
+  margin-top: var(--space-3);
+}

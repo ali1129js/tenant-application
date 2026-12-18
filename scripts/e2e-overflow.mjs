@@ -103,6 +103,10 @@ async function run(scheme, width) {
   await page.getByLabel("Nachname").fill("Mustermann");
   await page.getByLabel("E-Mail-Adresse").fill("erika@example.com");
   await page.getByLabel("Telefonnummer").fill("+49 30 1234567");
+  await page.getByLabel("Straße").fill("Beispielstraße");
+  await page.getByLabel("Hausnummer").fill("12a");
+  await page.getByLabel("Postleitzahl").fill("10115");
+  await page.getByLabel("Ort", { exact: true }).fill("Berlin");
   await next(page);
   await check(page, `${where} step 2`);
   await next(page); // no income chosen: the group error shows

@@ -67,6 +67,10 @@ describe("starting a new application after the demo send (APF-13)", () => {
     await user.type(screen.getByLabelText("Nachname"), "Mustermann");
     await user.type(screen.getByLabelText("E-Mail-Adresse"), "erika@example.com");
     await user.type(screen.getByLabelText("Telefonnummer"), "+49 30 1234567");
+    await user.type(screen.getByLabelText("Straße"), "Beispielstraße");
+    await user.type(screen.getByLabelText("Hausnummer"), "12a");
+    await user.type(screen.getByLabelText("Postleitzahl"), "10115");
+    await user.type(screen.getByLabelText("Ort"), "Berlin");
     await user.click(screen.getByRole("button", { name: "Weiter" }));
     await user.click(screen.getByRole("radio", { name: /^2\.500 € bis/ }));
     await user.click(screen.getByRole("button", { name: "Weiter" }));

@@ -27,7 +27,7 @@ describe("draft autosave in the app", () => {
     await act(async () => {
       vi.advanceTimersByTime(600);
     });
-    expect(stored()?.version).toBe(1);
+    expect(stored()?.version).toBe(2);
     expect(stored()?.data.firstName).toBe("Erika");
     expect(screen.getByTestId("draft-status")).toHaveTextContent("Entwurf gespeichert");
   });

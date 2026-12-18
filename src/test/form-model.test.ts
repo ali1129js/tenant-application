@@ -10,6 +10,10 @@ const VALID: ApplicationDraft = {
   lastName: "Mustermann",
   email: "erika.mustermann@example.com",
   phone: "+49 30 1234567",
+  street: "Beispielstraße",
+  houseNumber: "12a",
+  postalCode: "10115",
+  city: "Berlin",
   incomeBracket: "2500-to-3500",
 };
 
@@ -70,6 +74,43 @@ const FIELD_CASES: Record<(typeof PROGRESS_FIELDS)[number], FieldCase[]> = {
     { value: "++49 30 1234567", code: "invalidPhone" },
     { value: "49+30 1234567", code: "invalidPhone" },
   ],
+  street: [
+    { value: "Beispielstraße", code: null },
+    { value: "  Am Markt  ", code: null },
+    { value: "Straße des 17. Juni", code: null },
+    { value: "x".repeat(120), code: null },
+    { value: "", code: "required" },
+    { value: "   ", code: "required" },
+    { value: "x".repeat(121), code: "tooLong" },
+  ],
+  houseNumber: [
+    { value: "12", code: null },
+    { value: "12a", code: null },
+    { value: " 7 ", code: null },
+    { value: "3-5", code: null },
+    { value: "7/1", code: null },
+    { value: "", code: "required" },
+    { value: "a12", code: "invalidHouseNumber" },
+    { value: "12 a", code: "invalidHouseNumber" },
+    { value: "12345678901", code: "tooLong" },
+  ],
+  postalCode: [
+    { value: "10115", code: null },
+    { value: " 01067 ", code: null },
+    { value: "", code: "required" },
+    { value: "1011", code: "invalidPostalCode" },
+    { value: "101155", code: "invalidPostalCode" },
+    { value: "1011a", code: "invalidPostalCode" },
+  ],
+  city: [
+    { value: "Berlin", code: null },
+    { value: "Frankfurt am Main", code: null },
+    { value: "Halle an der Saale", code: null },
+    { value: "Sankt Andreasberg", code: null },
+    { value: "", code: "required" },
+    { value: "x".repeat(81), code: "tooLong" },
+    { value: "Berlin2", code: "invalidChars" },
+  ],
   incomeBracket: [
     { value: "under-1500", code: null },
     { value: "1500-to-2500", code: null },
@@ -107,6 +148,10 @@ describe("step schemas", () => {
       lastName: "Müller2",
       email: "abc",
       phone: "12",
+      street: "",
+      houseNumber: "a1",
+      postalCode: "123",
+      city: "Berlin2",
     });
     expect(result).toEqual({
       ok: false,
@@ -115,6 +160,10 @@ describe("step schemas", () => {
         lastName: "invalidChars",
         email: "invalidEmail",
         phone: "invalidPhone",
+        street: "required",
+        houseNumber: "invalidHouseNumber",
+        postalCode: "invalidPostalCode",
+        city: "invalidChars",
       },
     });
   });
@@ -125,6 +174,10 @@ describe("step schemas", () => {
       lastName: " Mustermann ",
       email: " erika@example.com ",
       phone: " 030 1234567 ",
+      street: " Beispielstraße ",
+      houseNumber: " 12a ",
+      postalCode: " 10115 ",
+      city: " Berlin ",
     });
     expect(result).toEqual({
       ok: true,
@@ -133,6 +186,10 @@ describe("step schemas", () => {
         lastName: "Mustermann",
         email: "erika@example.com",
         phone: "030 1234567",
+        street: "Beispielstraße",
+        houseNumber: "12a",
+        postalCode: "10115",
+        city: "Berlin",
       },
       errors: {},
     });
@@ -165,12 +222,16 @@ describe("step schemas", () => {
         lastName: "required",
         email: "required",
         phone: "required",
+        street: "required",
+        houseNumber: "required",
+        postalCode: "required",
+        city: "required",
         incomeBracket: "required",
       },
     });
   });
 
-  it("lists five fields across the two steps", () => {
+  it("lists nine fields across the two steps", () => {
     expect([...DETAILS_FIELDS, ...INCOME_FIELDS]).toEqual([...PROGRESS_FIELDS]);
   });
 });
@@ -201,17 +262,18 @@ describe("error codes and messages", () => {
 });
 
 describe("progressPercent", () => {
-  it("is 0 for an empty draft and 100 when all five fields are valid", () => {
+  it("is 0 for an empty draft and 100 when all nine fields are valid", () => {
     expect(progressPercent(EMPTY_DRAFT)).toBe(0);
     expect(progressPercent(VALID)).toBe(100);
   });
 
   it.each([
-    { filled: ["firstName"], percent: 20 },
-    { filled: ["firstName", "email"], percent: 40 },
-    { filled: ["firstName", "lastName", "phone"], percent: 60 },
-    { filled: ["firstName", "lastName", "email", "incomeBracket"], percent: 80 },
-    { filled: ["firstName", "lastName", "email", "phone", "incomeBracket"], percent: 100 },
+    { filled: ["firstName"], percent: 11 },
+    { filled: ["firstName", "email"], percent: 22 },
+    { filled: ["firstName", "lastName", "phone"], percent: 33 },
+    { filled: ["firstName", "lastName", "email", "incomeBracket"], percent: 44 },
+    { filled: ["firstName", "lastName", "email", "phone", "incomeBracket"], percent: 56 },
+    { filled: [...PROGRESS_FIELDS], percent: 100 },
   ] as const)("gives $percent% for $filled.length valid fields", ({ filled, percent }) => {
     const draft: ApplicationDraft = { ...EMPTY_DRAFT };
     for (const field of filled) draft[field] = VALID[field];
@@ -221,8 +283,8 @@ describe("progressPercent", () => {
 
   it("does not count an invalid email, although the field is filled", () => {
     const draft = { ...VALID, email: "abc" };
-    expect(validFieldCount(draft)).toBe(4);
-    expect(progressPercent(draft)).toBe(80);
+    expect(validFieldCount(draft)).toBe(8);
+    expect(progressPercent(draft)).toBe(89);
   });
 
   it.each([
@@ -231,7 +293,7 @@ describe("progressPercent", () => {
     ["phone", "12345"],
     ["incomeBracket", "0-1000"],
   ] as const)("does not count a filled but invalid %s", (field, value) => {
-    expect(progressPercent({ ...VALID, [field]: value })).toBe(80);
+    expect(progressPercent({ ...VALID, [field]: value })).toBe(89);
   });
 
   it("counts whitespace-padded valid values", () => {

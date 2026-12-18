@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { EMPTY_ADDRESS } from "../form/address";
 import { EMPTY_DRAFT, type ApplicationDraft } from "../form/application";
 
-export const DRAFT_STORAGE_VERSION = 1;
+export const DRAFT_STORAGE_VERSION = 2;
 export const DRAFT_KEY = "tenant-application.draft.v1";
 
 /** What is stored: a version, the answers as typed, and when they were saved. */
@@ -11,6 +12,13 @@ export interface SavedDraft {
   savedAt: string;
 }
 
+const AddressDataSchema = z.object({
+  street: z.string(),
+  houseNumber: z.string(),
+  postalCode: z.string(),
+  city: z.string(),
+});
+
 const DataV1Schema = z.object({
   firstName: z.string(),
   lastName: z.string(),
@@ -19,6 +27,14 @@ const DataV1Schema = z.object({
   incomeBracket: z.string(),
 });
 
+/** Version 2 (APF-14) adds the four address fields. The storage key stays the same. */
+export const DraftV2Schema = z.object({
+  version: z.literal(2),
+  data: DataV1Schema.extend(AddressDataSchema.shape),
+  savedAt: z.string().min(1),
+});
+
+/** Version 1: the five fields before the address existed. */
 export const DraftV1Schema = z.object({
   version: z.literal(1),
   data: DataV1Schema,
@@ -40,14 +56,23 @@ export const DraftV0Schema = z.object({
 
 /** Turn any known older shape into the current one. Returns null for unknown versions or shapes. */
 export function migrateDraft(json: unknown): SavedDraft | null {
-  const current = DraftV1Schema.safeParse(json);
+  const current = DraftV2Schema.safeParse(json);
   if (current.success) return current.data;
+  // Older drafts get empty address fields. Nothing the visitor typed is dropped.
+  const v1 = DraftV1Schema.safeParse(json);
+  if (v1.success) {
+    return {
+      version: DRAFT_STORAGE_VERSION,
+      data: { ...v1.data.data, ...EMPTY_ADDRESS },
+      savedAt: v1.data.savedAt,
+    };
+  }
   const v0 = DraftV0Schema.safeParse(json);
   if (v0.success) {
     const { income, ...rest } = v0.data.data;
     return {
       version: DRAFT_STORAGE_VERSION,
-      data: { ...rest, incomeBracket: income },
+      data: { ...rest, incomeBracket: income, ...EMPTY_ADDRESS },
       savedAt: v0.data.savedAt,
     };
   }

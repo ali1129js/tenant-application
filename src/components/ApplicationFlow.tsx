@@ -128,6 +128,7 @@ export function ApplicationFlow({ initialDraft = EMPTY_DRAFT, keptOldDraft = fal
             <DetailsStep
               draft={draft}
               onChange={(field, value) => setDraft((previous) => ({ ...previous, [field]: value }))}
+              onFillAddress={(parts) => setDraft((previous) => ({ ...previous, ...parts }))}
               onNext={() => goTo("income")}
             />
           ) : step === "income" ? (

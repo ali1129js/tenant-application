@@ -1,3 +1,4 @@
+import { EMPTY_ADDRESS } from "./address";
 import { DETAILS_FIELDS, detailsStepSchema, type DetailsDraft } from "./details";
 import { toValidationResult, type ValidationResult } from "./errors";
 import { INCOME_FIELDS, incomeStepSchema, type IncomeDraft } from "./income";
@@ -20,6 +21,7 @@ export const EMPTY_DRAFT: ApplicationDraft = {
   email: "",
   phone: "",
   incomeBracket: "",
+  ...EMPTY_ADDRESS,
 };
 
 export function validateApplication(

@@ -8,7 +8,7 @@ import { DETAILS_FIELDS } from "../form/details";
 import type { Lang } from "../i18n/lang";
 import { STRINGS } from "../i18n/strings";
 import { SCHEMES } from "../lib/prefs";
-import { COMPLETE, DETAILS_ONLY, VALID_DETAILS } from "./fixtures";
+import { COMPLETE, DETAILS_ONLY, VALID_ADDRESS, VALID_DETAILS } from "./fixtures";
 
 type User = ReturnType<typeof userEvent.setup>;
 
@@ -139,11 +139,13 @@ describe("keyboard only", () => {
     for (const field of DETAILS_FIELDS) {
       const input = screen.getByLabelText(de("form.label." + field));
       await tabTo(user, () => input);
-      await user.keyboard(VALID_DETAILS[field]);
+      await user.keyboard(
+        ({ ...VALID_DETAILS, ...VALID_ADDRESS } as Record<string, string>)[field] ?? "",
+      );
     }
     // Shift+Tab goes back one control, Tab returns.
     await user.tab({ shift: true });
-    expect(screen.getByLabelText(de("form.label.email"))).toHaveFocus();
+    expect(screen.getByLabelText(de("form.label.postalCode"))).toHaveFocus();
     await user.tab();
     const next = screen.getByRole("button", { name: de("flow.next") });
     await tabTo(user, () => next);

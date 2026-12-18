@@ -1,6 +1,14 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { ApplicationDraft } from "../form/application";
-import { DETAILS_FIELDS, validateDetailsStep, type DetailsField } from "../form/details";
+import type { AddressParts } from "../form/address";
+import {
+  DETAILS_FIELDS,
+  PERSONAL_FIELDS,
+  validateDetailsStep,
+  type DetailsField,
+  type PersonalField,
+} from "../form/details";
+import { AddressFields } from "./AddressFields";
 import { errorMessageKey } from "../form/errors";
 import { useI18n } from "../i18n/useI18n";
 import { ErrorSummary } from "./ErrorSummary";
@@ -10,6 +18,8 @@ import { TextField } from "./TextField";
 interface Props {
   draft: ApplicationDraft;
   onChange: (field: DetailsField, value: string) => void;
+  /** Fill several address fields at once after a suggestion was picked. */
+  onFillAddress: (parts: AddressParts) => void;
   /** Called only when every field is valid. In edit mode this is the Save button. */
   onNext: () => void;
   /** Set when the step is open for editing from the review: Cancel and Save replace Next. */
@@ -24,7 +34,7 @@ const FIELD_PROPS = {
 } as const;
 
 /** Step 1: personal details. Errors show after Next, and after blur once a field was touched. */
-export function DetailsStep({ draft, onChange, onNext, onCancel }: Props) {
+export function DetailsStep({ draft, onChange, onFillAddress, onNext, onCancel }: Props) {
   const { t } = useI18n();
   const [touched, setTouched] = useState<Partial<Record<DetailsField, true>>>({});
   const [submitted, setSubmitted] = useState(false);
@@ -59,7 +69,7 @@ export function DetailsStep({ draft, onChange, onNext, onCancel }: Props) {
       <ErrorSummary items={submitted ? shown : []} />
       <p className="form-note">{t("form.required")}</p>
       <div className="field-grid">
-        {DETAILS_FIELDS.map((field) => {
+        {PERSONAL_FIELDS.map((field: PersonalField) => {
           const props = FIELD_PROPS[field];
           return (
             <TextField
@@ -78,6 +88,13 @@ export function DetailsStep({ draft, onChange, onNext, onCancel }: Props) {
           );
         })}
       </div>
+      <AddressFields
+        draft={draft}
+        onChange={onChange}
+        onFill={onFillAddress}
+        onBlur={(field) => setTouched((previous) => ({ ...previous, [field]: true }))}
+        errorFor={messageFor}
+      />
       <div className="actions">
         {onCancel ? (
           <button type="button" className="btn" onClick={onCancel}>

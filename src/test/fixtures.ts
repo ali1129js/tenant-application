@@ -8,5 +8,17 @@ export const VALID_DETAILS = {
   phone: "+49 30 1234567",
 } as const;
 
-export const DETAILS_ONLY: ApplicationDraft = { ...EMPTY_DRAFT, ...VALID_DETAILS };
+/** Made-up address values that pass every schema. */
+export const VALID_ADDRESS = {
+  street: "Beispielstraße",
+  houseNumber: "12a",
+  postalCode: "10115",
+  city: "Berlin",
+} as const;
+
+export const DETAILS_ONLY: ApplicationDraft = {
+  ...EMPTY_DRAFT,
+  ...VALID_DETAILS,
+  ...VALID_ADDRESS,
+};
 export const COMPLETE: ApplicationDraft = { ...DETAILS_ONLY, incomeBracket: "2500-to-3500" };

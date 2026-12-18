@@ -34,8 +34,26 @@ describe("Step 3: review", () => {
     expect(income.querySelectorAll("dl")).toHaveLength(1);
     const terms = [...details.querySelectorAll("dt")].map((el) => el.textContent);
     const values = [...details.querySelectorAll("dd")].map((el) => el.textContent);
-    expect(terms).toEqual(["Vorname", "Nachname", "E-Mail-Adresse", "Telefonnummer"]);
-    expect(values).toEqual(["Erika", "Mustermann", "erika@example.com", "+49 30 1234567"]);
+    expect(terms).toEqual([
+      "Vorname",
+      "Nachname",
+      "E-Mail-Adresse",
+      "Telefonnummer",
+      "Straße",
+      "Hausnummer",
+      "Postleitzahl",
+      "Ort",
+    ]);
+    expect(values).toEqual([
+      "Erika",
+      "Mustermann",
+      "erika@example.com",
+      "+49 30 1234567",
+      "Beispielstraße",
+      "12a",
+      "10115",
+      "Berlin",
+    ]);
     expect(income.querySelector("dt")).toHaveTextContent(
       "Monatliches Nettoeinkommen des Haushalts",
     );

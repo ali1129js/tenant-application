@@ -102,3 +102,12 @@ _Grown card by card, from setup (APF-01) to the live deploy (APF-11). Read it in
 ## Hiding Delete draft after the send (APF-16)
 
 After the demo send the saved draft is gone, but the answers stay in memory so the confirmation can show them. The Delete draft button looked at the in-memory draft, so it still offered to delete something that no longer existed. It now also requires that no demo reference exists: `hasDraft && reference === undefined`. "Start a new application" clears the reference, so the button behaves as before once the visitor types again. Lesson: when one piece of state means two things ("has answers" and "has a saved draft"), a button that should follow only one of them needs the second condition spelled out.
+
+## Address autocomplete with Photon (APF-14)
+
+- **A combobox is an input plus a list, joined by ARIA.** The street input has `role="combobox"`, `aria-autocomplete="list"`, `aria-expanded` and `aria-controls` pointing at the listbox. Focus never leaves the input: the highlighted option is named by `aria-activedescendant`, so typing always works and the options are only a shortcut.
+- **Enter belongs to the form unless an option is highlighted.** Enter picks only when the list is open and an option is active; otherwise it submits the step as usual. Escape closes the list and keeps the typed text, and Tab closes it on the way out.
+- **Only the newest answer may win.** Each lookup gets a sequence number and an `AbortController`. A new keystroke aborts the earlier request, and an answer whose number is no longer current is dropped, so a slow old answer cannot replace a newer list.
+- **Send as little as possible, and ask first.** The request carries only `q`, `limit` and `lang`. Because even that leaves the browser, suggestions are off until the visitor ticks "Adressvorschläge aktivieren", and the demo notice and footer say what is sent and to whom.
+- **A failure is not an error for the visitor.** No results, an HTTP error or a network error only change the polite live region text ("you can type the address yourself"). No field is marked invalid because of the service.
+- **New fields, new draft version.** Version 2 adds the four address fields. Drafts saved as version 0 or 1 are migrated with empty address fields, so nobody loses a saved draft.

@@ -11,6 +11,8 @@ export const ERROR_CODES = [
   "invalidEmail",
   "invalidPhone",
   "unknownBracket",
+  "invalidHouseNumber",
+  "invalidPostalCode",
 ] as const;
 export const ErrorCodeSchema = z.enum(ERROR_CODES);
 export type ErrorCode = z.infer<typeof ErrorCodeSchema>;

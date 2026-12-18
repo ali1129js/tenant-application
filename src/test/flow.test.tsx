@@ -165,7 +165,9 @@ describe("demo notice", () => {
     }
     await user.click(screen.getByRole("button", { name: "English" }));
     expect(screen.getByRole("note")).toHaveTextContent(
-      "Demo only: Demo Wohnen GmbH is made up. Nothing is sent or stored anywhere except this browser.",
+      "Demo only: Demo Wohnen GmbH is made up. What you type stays in this browser",
     );
+    expect(screen.getByRole("note")).toHaveTextContent("photon.komoot.io");
+    expect(screen.getByRole("note")).toHaveTextContent("Please do not enter real data.");
   });
 });

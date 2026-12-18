@@ -27,9 +27,9 @@ function offsetOf(bar: HTMLElement): number {
 
 describe("ProgressRing values and ARIA", () => {
   it.each([
-    ["0%", EMPTY_DRAFT, "0", "0 of 5 fields valid"],
-    ["40%", FORTY, "40", "2 of 5 fields valid"],
-    ["100%", COMPLETE, "100", "5 of 5 fields valid"],
+    ["0%", EMPTY_DRAFT, "0", "0 of 9 fields valid"],
+    ["22%", FORTY, "22", "2 of 9 fields valid"],
+    ["100%", COMPLETE, "100", "9 of 9 fields valid"],
   ])("at %s sets the progressbar attributes and the text", (_label, draft, now, text) => {
     const bar = ring(draft);
     expect(bar).toHaveAccessibleName("Application progress");
@@ -41,10 +41,10 @@ describe("ProgressRing values and ARIA", () => {
     expect(bar).toHaveTextContent(`${now}%`);
   });
 
-  it("draws the arc to match: empty at 0, 60% empty at 40, full at 100", () => {
+  it("draws the arc to match: empty at 0, 78% empty at 22, full at 100", () => {
     expect(offsetOf(ring(EMPTY_DRAFT))).toBeCloseTo(RING_CIRCUMFERENCE, 5);
     document.body.innerHTML = "";
-    expect(offsetOf(ring(FORTY))).toBeCloseTo(RING_CIRCUMFERENCE * 0.6, 5);
+    expect(offsetOf(ring(FORTY))).toBeCloseTo(RING_CIRCUMFERENCE * 0.78, 5);
     document.body.innerHTML = "";
     expect(offsetOf(ring(COMPLETE))).toBeCloseTo(0, 5);
   });
@@ -52,13 +52,13 @@ describe("ProgressRing values and ARIA", () => {
   it("is in German with a space before the percent sign", () => {
     const bar = ring(FORTY, "de");
     expect(bar).toHaveAccessibleName("Fortschritt der Bewerbung");
-    expect(bar).toHaveAttribute("aria-valuetext", "2 von 5 Feldern gültig");
-    expect(bar).toHaveTextContent("40 %");
+    expect(bar).toHaveAttribute("aria-valuetext", "2 von 9 Feldern gültig");
+    expect(bar).toHaveTextContent("22 %");
   });
 
   it("counts valid fields only: an invalid email does not move the ring", () => {
     const bar = ring({ ...COMPLETE, email: "abc" });
-    expect(bar).toHaveAttribute("aria-valuenow", "80");
+    expect(bar).toHaveAttribute("aria-valuenow", "89");
   });
 
   it("hides the drawing from assistive technology", () => {
@@ -93,11 +93,11 @@ describe("ring in the app", () => {
     render(<App />);
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
     await user.type(screen.getByLabelText(/Vorname/), "Erika");
-    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "11");
     await user.type(screen.getByLabelText(/E-Mail-Adresse/), "abc");
-    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "20");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "11");
     await user.type(screen.getByLabelText(/E-Mail-Adresse/), "@example.com");
-    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "40");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "22");
   });
 
   it("stays on the saved answers while an edit is open", async () => {

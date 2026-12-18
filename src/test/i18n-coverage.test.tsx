@@ -12,7 +12,7 @@ import { LANG_KEY, LANGS } from "../i18n/lang";
 import type { Lang } from "../i18n/lang";
 import { STRINGS } from "../i18n/strings";
 import { SCHEMES, THEMES } from "../lib/prefs";
-import { VALID_DETAILS } from "./fixtures";
+import { VALID_ADDRESS, VALID_DETAILS } from "./fixtures";
 
 function text(lang: Lang, key: string): string {
   const value = STRINGS[lang][key];
@@ -35,6 +35,10 @@ function producedErrorKeys(): string[] {
       lastName: sample,
       email: sample,
       phone: sample,
+      street: sample,
+      houseNumber: sample,
+      postalCode: sample,
+      city: sample,
     });
     const income = validateIncomeStep({ incomeBracket: sample });
     for (const [field, code] of [
@@ -55,7 +59,7 @@ function expectedDynamicKeys(): Record<string, string[]> {
     "flow.step.": STEP_IDS.map((s) => "flow.step." + s).sort(),
     "flow.status.": ["current", "done", "open", "locked"].map((s) => "flow.status." + s).sort(),
     "form.label.": DETAILS_FIELDS.map((f) => "form.label." + f).sort(),
-    "form.hint.": ["email", "phone"].map((f) => "form.hint." + f).sort(),
+    "form.hint.": ["email", "phone", "street", "postalCode"].map((f) => "form.hint." + f).sort(),
     "review.edit.": ["details", "income"].map((s) => "review.edit." + s).sort(),
     "theme.": THEMES.map((t) => "theme." + t)
       .concat("theme.label")
@@ -127,7 +131,7 @@ describe.each(LANGS)("the whole flow in %s", (lang) => {
     for (const field of DETAILS_FIELDS) {
       await user.type(
         screen.getByLabelText(text(lang, "form.label." + field)),
-        VALID_DETAILS[field],
+        ({ ...VALID_DETAILS, ...VALID_ADDRESS } as Record<string, string>)[field] ?? "",
       );
     }
     await user.click(screen.getByRole("button", { name: text(lang, "flow.next") }));

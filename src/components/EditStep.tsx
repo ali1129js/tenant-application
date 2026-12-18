@@ -28,6 +28,7 @@ export function EditStep({ step, draft, onSave, onCancel }: Props) {
         <DetailsStep
           draft={working}
           onChange={(field, value) => setWorking((previous) => ({ ...previous, [field]: value }))}
+          onFillAddress={(parts) => setWorking((previous) => ({ ...previous, ...parts }))}
           onNext={() => onSave(working)}
           onCancel={onCancel}
         />
