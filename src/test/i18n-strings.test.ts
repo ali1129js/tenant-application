@@ -8,6 +8,9 @@ const de = STRINGS.de;
 /** Texts that are the same in both languages on purpose (names, symbols). */
 const SAME_ON_PURPOSE = new Set([
   "lang.name.en",
+  "unit.kaltmiete",
+  "unit.nebenkosten",
+  "unit.warmmiete",
   "lang.name.de",
   "lang.short.en",
   "lang.short.de",

@@ -5,8 +5,18 @@ export const UNIT_USES = ["residential", "non-residential"] as const;
 export type UnitType = (typeof UNIT_TYPES)[number];
 export type UnitUse = (typeof UNIT_USES)[number];
 
+/** APF-18: how the Nebenkosten are charged. */
+export const NEBENKOSTEN_KINDS = ["advance", "flat", "included"] as const;
+export type NebenkostenKind = (typeof NEBENKOSTEN_KINDS)[number];
+
+/** APF-18: whether an apartment is advertised as a whole or room by room. */
+export const ADVERTISING_MODES = ["whole", "rooms"] as const;
+export type AdvertisingMode = (typeof ADVERTISING_MODES)[number];
+
 const text = z.string().trim().min(1).max(200);
 const id = z.string().min(1);
+/** Money is stored as integer cents. null means "not entered yet". */
+const cents = z.number().int().nonnegative().max(1_000_000_000).nullable();
 
 // Loose objects keep fields added by later versions instead of dropping them on save.
 export const UnitSchema = z.looseObject({
@@ -19,8 +29,40 @@ export const UnitSchema = z.looseObject({
   ownerOccupied: z.boolean(),
   /** The apartment this room belongs to. Only one level of nesting is allowed. */
   parentId: id.nullable(),
+  // APF-18 unit file. Defaults give units saved by APF-17 empty values.
+  code: z.string().trim().max(50).default(""),
+  kaltmieteCents: cents.default(null),
+  nebenkostenKind: z.enum(NEBENKOSTEN_KINDS).default("advance"),
+  nebenkostenCents: cents.default(null),
+  depositCents: cents.default(null),
+  availableFrom: z
+    .string()
+    .regex(/^(\d{4}-\d{2}-\d{2})?$/)
+    .default(""),
+  furnishing: z.string().trim().max(200).default(""),
+  sharedFacilities: z.string().trim().max(2000).default(""),
+  privateNotes: z.string().trim().max(5000).default(""),
+  advertisingMode: z.enum(ADVERTISING_MODES).default("whole"),
+  archived: z.boolean().default(false),
 });
 export type Unit = z.infer<typeof UnitSchema>;
+/** What callers may pass: the APF-18 unit file fields are optional and get their defaults. */
+export type UnitInput = z.input<typeof UnitSchema>;
+
+/** The editable part of a unit file (APF-18). */
+export type UnitFileFields = Pick<
+  Unit,
+  | "code"
+  | "kaltmieteCents"
+  | "nebenkostenKind"
+  | "nebenkostenCents"
+  | "depositCents"
+  | "availableFrom"
+  | "furnishing"
+  | "sharedFacilities"
+  | "privateNotes"
+  | "advertisingMode"
+>;
 
 export const PropertyFieldsSchema = z.looseObject({
   id,
@@ -61,7 +103,9 @@ export const PropertySchema = PropertyFieldsSchema.extend({
 export type Property = z.infer<typeof PropertySchema>;
 export type PropertyFields = z.infer<typeof PropertyFieldsSchema>;
 
-export const LANDLORD_SCHEMA_VERSION = 1;
+export const LANDLORD_SCHEMA_VERSION = 2;
+/** APF-17 wrote version 1, without unit files. */
+const OLDEST_READABLE_VERSION = 1;
 
 export const LandlordDataSchema = z
   .looseObject({
@@ -90,12 +134,25 @@ export function emptyLandlordData(): LandlordData {
   return { version: LANDLORD_SCHEMA_VERSION, properties: [] };
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 /**
- * Brings stored landlord data to the current version. Unknown or damaged data throws, so the
- * repository never overwrites what it could not read.
+ * Brings stored landlord data to the current version. Version 1 units (APF-17) get empty unit
+ * file fields from the schema defaults. Unknown or damaged data throws, so the repository never
+ * overwrites what it could not read.
  */
 export function readLandlordData(stored: unknown): LandlordData {
   if (stored === undefined) return emptyLandlordData();
+  if (
+    isRecord(stored) &&
+    typeof stored.version === "number" &&
+    stored.version >= OLDEST_READABLE_VERSION &&
+    stored.version < LANDLORD_SCHEMA_VERSION
+  ) {
+    return LandlordDataSchema.parse({ ...stored, version: LANDLORD_SCHEMA_VERSION });
+  }
   return LandlordDataSchema.parse(stored);
 }
 
@@ -110,4 +167,63 @@ export function parseArea(input: string): number | null {
   if (!/^\d+(?:[.,]\d+)?$/.test(value)) return null;
   const area = Number(value.replace(",", "."));
   return Number.isFinite(area) && area > 0 ? area : null;
+}
+
+export type MoneyResult = { ok: true; cents: number | null } | { ok: false };
+
+/**
+ * Reads a money amount typed in German (1.234,56 or 650,5) or English (1,234.56 or 650.5) style
+ * and returns integer cents. An empty input is "not entered" (null). With both separators, the
+ * last one is the decimal separator. A single separator followed by exactly three digits and a
+ * leading group of one to three digits is read as a thousands separator (1.250 is 1250).
+ */
+export function parseMoney(input: string): MoneyResult {
+  let value = input.trim().replace(/\s|\u00a0/g, "");
+  value = value.replace(/€$/, "").replace(/^€/, "");
+  if (value === "") return { ok: true, cents: null };
+  if (!/^\d[\d.,]*$/.test(value)) return { ok: false };
+
+  const lastComma = value.lastIndexOf(",");
+  const lastDot = value.lastIndexOf(".");
+  let decimalSep: "," | "." | null = null;
+  if (lastComma >= 0 && lastDot >= 0) {
+    decimalSep = lastComma > lastDot ? "," : ".";
+  } else if (lastComma >= 0 || lastDot >= 0) {
+    const sep = lastComma >= 0 ? "," : ".";
+    const parts = value.split(sep);
+    const tail = parts[parts.length - 1] ?? "";
+    const head = parts[0] ?? "";
+    const thousands =
+      parts.length > 2 || (tail.length === 3 && head.length >= 1 && head.length <= 3);
+    decimalSep = thousands ? null : sep;
+  }
+
+  let whole = value;
+  let fraction = "";
+  if (decimalSep) {
+    const at = value.lastIndexOf(decimalSep);
+    whole = value.slice(0, at);
+    fraction = value.slice(at + 1);
+    if (!/^\d{1,2}$/.test(fraction) || whole.includes(decimalSep)) return { ok: false };
+  }
+  const groupSep = decimalSep === "," ? "." : decimalSep === "." ? "," : null;
+  if (/[.,]/.test(whole)) {
+    const seps = new Set(whole.match(/[.,]/g) ?? []);
+    if (seps.size !== 1) return { ok: false };
+    const used = [...seps][0];
+    if (groupSep !== null && used !== groupSep) return { ok: false };
+    if (!/^\d{1,3}(?:[.,]\d{3})+$/.test(whole)) return { ok: false };
+    whole = whole.replace(/[.,]/g, "");
+  }
+  if (!/^\d+$/.test(whole)) return { ok: false };
+  const centsValue = Number(whole) * 100 + Number(fraction.padEnd(2, "0") || "0");
+  if (!Number.isSafeInteger(centsValue) || centsValue > 1_000_000_000) return { ok: false };
+  return { ok: true, cents: centsValue };
+}
+
+/** Formats cents for an input field, with a comma in German and a point in English. */
+export function formatMoneyInput(value: number | null, lang: "de" | "en"): string {
+  if (value === null) return "";
+  const text = (value / 100).toFixed(2);
+  return lang === "de" ? text.replace(".", ",") : text;
 }

@@ -3,7 +3,18 @@ import demo from "../data/demo-property.json";
 import { useI18n } from "../i18n/useI18n";
 import { landlordRepository, type LandlordRepository } from "./db";
 import { PropertyForm, PropertyView, UnitForm } from "./PropertyView";
-import { LandlordDataSchema, newId, type LandlordData, type Property, type Unit } from "./schema";
+import { UnitView, UnknownUnit } from "./UnitView";
+import { landlordHref, unitHref } from "./unitFile";
+import type { UnitFileFields } from "./schema";
+import {
+  LANDLORD_SCHEMA_VERSION,
+  LandlordDataSchema,
+  newId,
+  type LandlordData,
+  type Property,
+  type Unit,
+  type UnitInput,
+} from "./schema";
 import type { Lang } from "../i18n/lang";
 
 type Editor =
@@ -16,7 +27,7 @@ type LoadState =
 function exampleData(lang: Lang): LandlordData {
   const ids = new Map(demo.units[lang].map((unit) => [unit.id, newId()]));
   return LandlordDataSchema.parse({
-    version: 1,
+    version: LANDLORD_SCHEMA_VERSION,
     properties: [
       {
         id: newId(),
@@ -52,6 +63,40 @@ export function LandlordApp({
   const returnFocus = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const closeRequested = useRef(false);
+  const [unitId, setUnitId] = useState(() =>
+    new URLSearchParams(window.location.search).get("unit"),
+  );
+
+  useEffect(() => {
+    const onPopState = () => setUnitId(new URLSearchParams(window.location.search).get("unit"));
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  function openUnit(id: string) {
+    window.history.pushState(null, "", unitHref(id));
+    setStatus("");
+    setUnitId(id);
+  }
+
+  function backToList() {
+    window.history.pushState(null, "", landlordHref());
+    setUnitId(null);
+  }
+
+  async function unitAction(
+    action: () => Promise<LandlordData>,
+    message: string,
+  ): Promise<boolean> {
+    try {
+      const data = await action();
+      setState({ status: "ready", data });
+      setStatus(message);
+      return true;
+    } catch {
+      return false;
+    }
+  }
 
   useEffect(() => {
     let live = true;
@@ -143,9 +188,55 @@ export function LandlordApp({
         property={property}
         {...(current.unit ? { unit: current.unit } : {})}
         parentId={current.parentId ?? null}
-        onSave={(unit: Unit) => save(() => repository.saveUnit(property.id, unit))}
+        onSave={(unit: UnitInput) => save(() => repository.saveUnit(property.id, unit))}
         onCancel={close}
       />
+    );
+  }
+
+  if (unitId !== null && state.status === "ready") {
+    let found: { property: Property; unit: Unit } | null = null;
+    for (const property of state.data.properties) {
+      const unit = property.units.find((other) => other.id === unitId);
+      if (unit) found = { property, unit };
+    }
+    if (!found) return <UnknownUnit onBack={backToList} />;
+    const { property, unit } = found;
+    return (
+      <>
+        <UnitView
+          key={unit.id}
+          property={property}
+          unit={unit}
+          onSave={(fields: UnitFileFields) =>
+            unitAction(() => repository.saveUnitFile(unit.id, fields), t("landlord.saved"))
+          }
+          onDuplicate={async () => {
+            const before = new Set(property.units.map((other) => other.id));
+            let created: string | undefined;
+            const ok = await unitAction(async () => {
+              const data = await repository.duplicateUnit(unit.id, t("unit.copySuffix"));
+              created = data.properties
+                .flatMap((other) => other.units)
+                .find((other) => !before.has(other.id) && other.parentId === unit.parentId)?.id;
+              return data;
+            }, t("unit.duplicated"));
+            if (ok && created) openUnit(created);
+            return ok;
+          }}
+          onSetArchived={(archived) =>
+            unitAction(
+              () => repository.setUnitArchived(unit.id, archived),
+              archived ? t("unit.archivedStatus") : t("unit.restoredStatus"),
+            )
+          }
+          onOpenUnit={openUnit}
+          onBack={backToList}
+        />
+        <p className="landlord-status" role="status" aria-live="polite">
+          {status}
+        </p>
+      </>
     );
   }
 
@@ -185,6 +276,7 @@ export function LandlordApp({
                 onEdit={() => open({ kind: "property", property })}
                 onAddUnit={(parentId) => open({ kind: "unit", propertyId: property.id, parentId })}
                 onEditUnit={(unit) => open({ kind: "unit", propertyId: property.id, unit })}
+                onOpenUnit={openUnit}
               >
                 {active && editor ? renderEditor(property, editor) : null}
               </PropertyView>

@@ -845,3 +845,52 @@ a {
     padding-left: var(--space-2);
   }
 }
+
+/* APF-18 unit file */
+.unit-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+.unit-summary > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.unit-summary dt {
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.unit-summary dd {
+  margin: 0;
+  white-space: pre-line;
+}
+.landlord-form textarea {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm, 0.6rem);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+.unit-warning {
+  padding: var(--space-3);
+  border: 2px solid var(--border-strong);
+  border-left-width: 6px;
+  border-radius: var(--radius-sm, 0.6rem);
+  font-weight: 600;
+}
+.unit-confirm {
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm, 0.6rem);
+}
+.landlord-archived {
+  margin-top: var(--space-4);
+}
+.landlord-archived summary {
+  cursor: pointer;
+  font-weight: 700;
+}

@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { LANDLORD_DB_NAME, landlordRepository } from "../landlord/db";
-import type { Unit } from "../landlord/schema";
+import type { UnitInput } from "../landlord/schema";
 import { DRAFT_KEY, loadDraft } from "../lib/draft-storage";
 import { LANG_KEY } from "../i18n/lang";
 
@@ -64,9 +64,9 @@ async function addUnit(
 
 const unit = (
   id: string,
-  type: Unit["type"] = "apartment",
+  type: UnitInput["type"] = "apartment",
   parentId: string | null = null,
-): Unit => ({
+): UnitInput => ({
   id,
   name: id,
   type,
@@ -146,7 +146,7 @@ describe("landlord area (APF-17)", () => {
     expect(lower).not.toHaveTextContent("Upper room");
 
     const data = await landlordRepository.load();
-    expect(data.version).toBe(1);
+    expect(data.version).toBe(2);
     const units = data.properties[0]!.units;
     expect(units.find((u) => u.name === "Upper room 1")?.parentId).toBe(
       units.find((u) => u.name === "Upper flat")?.id,

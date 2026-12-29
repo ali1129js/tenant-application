@@ -1,5 +1,13 @@
 import { emptyLandlordData, LandlordDataSchema, readLandlordData } from "./schema";
-import type { LandlordData, Property, PropertyFields, Unit } from "./schema";
+import { newId } from "./schema";
+import type {
+  LandlordData,
+  Property,
+  PropertyFields,
+  Unit,
+  UnitFileFields,
+  UnitInput,
+} from "./schema";
 
 /** Separate from the tenant drafts in localStorage, which this module never touches. */
 export const LANDLORD_DB_NAME = "tenant-application-landlord";
@@ -10,8 +18,35 @@ const KEY = "current";
 export interface LandlordRepository {
   load(): Promise<LandlordData>;
   saveProperty(fields: PropertyFields): Promise<LandlordData>;
-  saveUnit(propertyId: string, unit: Unit): Promise<LandlordData>;
+  saveUnit(propertyId: string, unit: UnitInput): Promise<LandlordData>;
+  saveUnitFile(unitId: string, fields: UnitFileFields): Promise<LandlordData>;
+  duplicateUnit(unitId: string, copyLabel: string): Promise<LandlordData>;
+  setUnitArchived(unitId: string, archived: boolean): Promise<LandlordData>;
   loadExample(example: LandlordData): Promise<LandlordData>;
+}
+
+const FILE_KEYS = [
+  "code",
+  "kaltmieteCents",
+  "nebenkostenKind",
+  "nebenkostenCents",
+  "depositCents",
+  "availableFrom",
+  "furnishing",
+  "sharedFacilities",
+  "privateNotes",
+  "advertisingMode",
+  "archived",
+] as const;
+
+/** The unit form edits only the APF-17 details, so an edit keeps the saved unit file and archive flag. */
+function mergeUnitEdit(other: Unit, incoming: UnitInput): Unit {
+  const merged: Record<string, unknown> = { ...other, ...incoming };
+  const given = incoming as Record<string, unknown>;
+  for (const key of FILE_KEYS) {
+    if (given[key] === undefined) merged[key] = other[key];
+  }
+  return merged as Unit;
 }
 
 function openDatabase(): Promise<IDBDatabase> {
@@ -46,7 +81,7 @@ function openDatabase(): Promise<IDBDatabase> {
 }
 
 /** Reads and, with a change, writes in one transaction, so two tabs cannot mix their changes. */
-async function run(change?: (data: LandlordData) => LandlordData): Promise<LandlordData> {
+async function run(change?: (data: LandlordData) => unknown): Promise<LandlordData> {
   const db = await openDatabase();
   try {
     return await new Promise<LandlordData>((resolve, reject) => {
@@ -125,11 +160,69 @@ export const landlordRepository: LandlordRepository = {
             ...property,
             units: exists
               ? property.units.map((other) =>
-                  other.id === unit.id ? { ...other, ...unit } : other,
+                  other.id === unit.id ? mergeUnitEdit(other, unit) : other,
                 )
               : [...property.units, unit],
           };
         }),
+      };
+    });
+  },
+
+  saveUnitFile(unitId, fields) {
+    return run((data) => {
+      if (!data.properties.some((p) => p.units.some((u) => u.id === unitId))) {
+        throw new Error("Unknown unit");
+      }
+      return {
+        ...data,
+        properties: data.properties.map((property) => ({
+          ...property,
+          units: property.units.map((unit) => (unit.id === unitId ? { ...unit, ...fields } : unit)),
+        })),
+      };
+    });
+  },
+
+  duplicateUnit(unitId, copyLabel) {
+    return run((data) => {
+      const property = data.properties.find((p) => p.units.some((u) => u.id === unitId));
+      const source = property?.units.find((u) => u.id === unitId);
+      if (!property || !source) throw new Error("Unknown unit");
+      const copyId = newId();
+      const copy: Unit = {
+        ...source,
+        id: copyId,
+        name: (source.name + " " + copyLabel).slice(0, 200),
+        archived: false,
+      };
+      // An apartment brings copies of its rooms, each with a new id, in the same apartment.
+      const roomCopies: Unit[] = property.units
+        .filter((u) => u.parentId === source.id)
+        .map((room) => ({ ...room, id: newId(), parentId: copyId, archived: false }));
+      return {
+        ...data,
+        properties: data.properties.map((p) =>
+          p.id === property.id ? { ...p, units: [...p.units, copy, ...roomCopies] } : p,
+        ),
+      };
+    });
+  },
+
+  setUnitArchived(unitId, archived) {
+    return run((data) => {
+      if (!data.properties.some((p) => p.units.some((u) => u.id === unitId))) {
+        throw new Error("Unknown unit");
+      }
+      return {
+        ...data,
+        properties: data.properties.map((property) => ({
+          ...property,
+          units: property.units.map((unit) =>
+            // Archiving an apartment also archives its rooms, and restoring it restores them.
+            unit.id === unitId || unit.parentId === unitId ? { ...unit, archived } : unit,
+          ),
+        })),
       };
     });
   },

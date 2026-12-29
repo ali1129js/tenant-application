@@ -11,6 +11,7 @@ import {
   type Property,
   type PropertyFields,
   type Unit,
+  type UnitInput,
   type UnitType,
   type UnitUse,
 } from "./schema";
@@ -171,7 +172,7 @@ export function UnitForm({
   property: Property;
   unit?: Unit;
   parentId?: string | null;
-  onSave: (unit: Unit) => Promise<boolean>;
+  onSave: (unit: UnitInput) => Promise<boolean>;
 }) {
   const { t, lang } = useI18n();
   const uid = useId();
@@ -229,7 +230,17 @@ export function UnitForm({
     setValidation(null);
     lock.current = true;
     setSaving(true);
-    const ok = await onSave(parsed.data);
+    // Pass only the edited details, so the saved unit file is not reset to its defaults.
+    const ok = await onSave({
+      id,
+      name,
+      type,
+      use,
+      floor,
+      area: parsedArea,
+      ownerOccupied,
+      parentId: type === "room" && parent ? parent : null,
+    });
     lock.current = false;
     if (!ok) {
       setSaving(false);
@@ -346,6 +357,7 @@ export function PropertyView({
   onEdit,
   onAddUnit,
   onEditUnit,
+  onOpenUnit,
   children,
 }: {
   property: Property;
@@ -353,12 +365,20 @@ export function PropertyView({
   onEdit: () => void;
   onAddUnit: (parentId: string | null) => void;
   onEditUnit: (unit: Unit) => void;
+  onOpenUnit: (unitId: string) => void;
   children?: ReactNode;
 }) {
   const { t, lang } = useI18n();
   const uid = useId();
   const number = new Intl.NumberFormat(lang === "de" ? "de-DE" : "en-GB", {
     maximumFractionDigits: 2,
+  });
+  // Archived rooms of an archived apartment are restored together with it, so only the apartment
+  // is listed. A room archived on its own is listed by itself.
+  const archived = property.units.filter((unit) => {
+    if (!unit.archived) return false;
+    const parent = unit.parentId ? property.units.find((o) => o.id === unit.parentId) : undefined;
+    return !parent?.archived;
   });
 
   function details(unit: Unit) {
@@ -373,7 +393,7 @@ export function PropertyView({
   }
 
   function renderUnit(unit: Unit) {
-    const rooms = property.units.filter((other) => other.parentId === unit.id);
+    const rooms = property.units.filter((other) => other.parentId === unit.id && !other.archived);
     return (
       <li key={unit.id} className="landlord-unit">
         <div className="landlord-unit-row">
@@ -385,6 +405,18 @@ export function PropertyView({
             <p className="landlord-details">{details(unit)}</p>
           </div>
           <div className="landlord-actions">
+            <a
+              className="btn btn-small"
+              href={window.location.pathname + "?view=landlord&unit=" + encodeURIComponent(unit.id)}
+              aria-label={t("unit.openNamed", { name: unit.name })}
+              onClick={(event) => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+                event.preventDefault();
+                onOpenUnit(unit.id);
+              }}
+            >
+              {t("unit.open")}
+            </a>
             <button
               type="button"
               className="btn btn-small"
@@ -449,9 +481,42 @@ export function PropertyView({
         <p>{t("landlord.noUnits")}</p>
       ) : (
         <ul className="landlord-units" aria-label={t("landlord.unitsOf", { name: property.name })}>
-          {property.units.filter((unit) => unit.parentId === null).map(renderUnit)}
+          {property.units
+            .filter((unit) => unit.parentId === null && !unit.archived)
+            .map(renderUnit)}
         </ul>
       )}
+      {archived.length > 0 ? (
+        <details className="landlord-archived">
+          <summary>{t("unit.archivedList", { count: archived.length })}</summary>
+          <ul className="landlord-units">
+            {archived.map((unit) => (
+              <li key={unit.id} className="landlord-unit">
+                <div className="landlord-unit-row">
+                  <strong>{unit.name}</strong>
+                  <a
+                    className="btn btn-small"
+                    href={
+                      window.location.pathname +
+                      "?view=landlord&unit=" +
+                      encodeURIComponent(unit.id)
+                    }
+                    aria-label={t("unit.openNamed", { name: unit.name })}
+                    onClick={(event) => {
+                      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey)
+                        return;
+                      event.preventDefault();
+                      onOpenUnit(unit.id);
+                    }}
+                  >
+                    {t("unit.open")}
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
       {children}
     </section>
   );

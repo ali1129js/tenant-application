@@ -1,0 +1,7 @@
+{
+  "deposit": {
+    "maxMonthlyKaltmieten": 3,
+    "appliesTo": "residential",
+    "note": "Section 551 BGB: a residential rent deposit may not exceed three monthly rents excluding operating costs shown separately."
+  }
+}
