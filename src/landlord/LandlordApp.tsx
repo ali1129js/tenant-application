@@ -232,6 +232,9 @@ export function LandlordApp({
           }
           onOpenUnit={openUnit}
           onBack={backToList}
+          documents={state.data.documents}
+          repository={repository}
+          onDataChange={(data) => setState({ status: "ready", data })}
         />
         <p className="landlord-status" role="status" aria-live="polite">
           {status}
@@ -277,6 +280,9 @@ export function LandlordApp({
                 onAddUnit={(parentId) => open({ kind: "unit", propertyId: property.id, parentId })}
                 onEditUnit={(unit) => open({ kind: "unit", propertyId: property.id, unit })}
                 onOpenUnit={openUnit}
+                documents={state.data.documents}
+                repository={repository}
+                onDataChange={(data) => setState({ status: "ready", data })}
               >
                 {active && editor ? renderEditor(property, editor) : null}
               </PropertyView>

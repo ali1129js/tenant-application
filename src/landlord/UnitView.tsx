@@ -1,3 +1,6 @@
+import type { LandlordRepository } from "./db";
+import { DocumentsPanel } from "./DocumentsPanel";
+import type { DocumentRecord, LandlordData } from "./schema";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useI18n } from "../i18n/useI18n";
 import type { I18n } from "../i18n/strings";
@@ -37,6 +40,9 @@ export function UnitView({
   onSetArchived,
   onOpenUnit,
   onBack,
+  documents,
+  repository,
+  onDataChange,
 }: {
   property: Property;
   unit: Unit;
@@ -45,6 +51,9 @@ export function UnitView({
   onSetArchived: (archived: boolean) => Promise<boolean>;
   onOpenUnit: (unitId: string) => void;
   onBack: () => void;
+  documents?: DocumentRecord[];
+  repository?: LandlordRepository;
+  onDataChange?: (data: LandlordData) => void;
 }) {
   const { t, lang } = useI18n();
   const uid = useId();
@@ -396,6 +405,17 @@ export function UnitView({
           </button>
         </div>
       </form>
+
+      {documents && repository && onDataChange ? (
+        <DocumentsPanel
+          ownerType="unit"
+          ownerId={unit.id}
+          ownerName={unit.name}
+          documents={documents}
+          repository={repository}
+          onDataChange={onDataChange}
+        />
+      ) : null}
 
       <section className="panel" aria-labelledby={uid + "manage"}>
         <h2 id={uid + "manage"}>{t("unit.manage")}</h2>

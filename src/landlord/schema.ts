@@ -107,10 +107,55 @@ export const LANDLORD_SCHEMA_VERSION = 2;
 /** APF-17 wrote version 1, without unit files. */
 const OLDEST_READABLE_VERSION = 1;
 
+export const DOCUMENT_CATEGORIES = [
+  "contract_attachment",
+  "inventory",
+  "contract",
+  "nebenkosten",
+  "photo",
+  "certificate",
+  "other",
+] as const;
+
+export const DocumentCategorySchema = z.enum(DOCUMENT_CATEGORIES);
+export type DocumentCategory = z.infer<typeof DocumentCategorySchema>;
+
+export const DOCUMENT_MIME_TYPES = ["application/pdf", "image/jpeg", "image/png"] as const;
+export const DocumentMimeTypeSchema = z.enum(DOCUMENT_MIME_TYPES);
+export type DocumentMimeType = z.infer<typeof DocumentMimeTypeSchema>;
+
+export const DocumentOwnerTypeSchema = z.enum(["property", "unit"]);
+export type DocumentOwnerType = z.infer<typeof DocumentOwnerTypeSchema>;
+
+export const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+
+export const DocumentRecordSchema = z
+  .object({
+    id: z.string().min(1),
+    ownerType: DocumentOwnerTypeSchema,
+    ownerId: z.string().min(1),
+    name: z.string().trim().min(1).max(200),
+    mimeType: DocumentMimeTypeSchema,
+    sizeBytes: z.number().int().min(1).max(MAX_DOCUMENT_BYTES),
+    category: DocumentCategorySchema,
+    documentDate: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).default(""),
+    expiryDate: z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]).default(""),
+    isListingPhoto: z.boolean().default(false),
+    photoOrder: z.number().int().min(0).default(0),
+    isCover: z.boolean().default(false),
+    createdAt: z.string().min(1),
+  })
+  .refine((d) => !(d.mimeType === "application/pdf" && (d.isListingPhoto || d.isCover)), {
+    message: "Only images can be marked as listing photos",
+  });
+
+export type DocumentRecord = z.infer<typeof DocumentRecordSchema>;
+
 export const LandlordDataSchema = z
   .looseObject({
     version: z.literal(LANDLORD_SCHEMA_VERSION),
     properties: z.array(PropertySchema),
+    documents: z.array(DocumentRecordSchema).default([]),
   })
   .superRefine((data, ctx) => {
     const properties = new Set<string>();
@@ -131,7 +176,7 @@ export const LandlordDataSchema = z
 export type LandlordData = z.infer<typeof LandlordDataSchema>;
 
 export function emptyLandlordData(): LandlordData {
-  return { version: LANDLORD_SCHEMA_VERSION, properties: [] };
+  return { version: LANDLORD_SCHEMA_VERSION, properties: [], documents: [] };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -226,4 +271,24 @@ export function formatMoneyInput(value: number | null, lang: "de" | "en"): strin
   if (value === null) return "";
   const text = (value / 100).toFixed(2);
   return lang === "de" ? text.replace(".", ",") : text;
+}
+
+/** Documents belonging strictly to this property or unit (no inheritance between apartments and rooms). */
+export function documentsForOwner(
+  data: Pick<LandlordData, "documents">,
+  ownerType: DocumentOwnerType,
+  ownerId: string,
+): DocumentRecord[] {
+  return data.documents.filter((d) => d.ownerType === ownerType && d.ownerId === ownerId);
+}
+
+/** Listing photos belonging strictly to this property or unit, ordered by photoOrder. Private files are excluded. */
+export function listingPhotosForOwner(
+  data: Pick<LandlordData, "documents">,
+  ownerType: DocumentOwnerType,
+  ownerId: string,
+): DocumentRecord[] {
+  return documentsForOwner(data, ownerType, ownerId)
+    .filter((d) => d.isListingPhoto && d.mimeType !== "application/pdf")
+    .sort((a, b) => a.photoOrder - b.photoOrder || a.createdAt.localeCompare(b.createdAt));
 }

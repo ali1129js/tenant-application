@@ -16,6 +16,9 @@ import {
   type UnitUse,
 } from "./schema";
 import type { I18n } from "../i18n/strings";
+import type { LandlordRepository } from "./db";
+import { DocumentsPanel } from "./DocumentsPanel";
+import type { DocumentRecord, LandlordData } from "./schema";
 
 function typeLabel(t: I18n["t"], type: UnitType): string {
   const labels: Record<UnitType, string> = {
@@ -358,6 +361,9 @@ export function PropertyView({
   onAddUnit,
   onEditUnit,
   onOpenUnit,
+  documents,
+  repository,
+  onDataChange,
   children,
 }: {
   property: Property;
@@ -366,6 +372,9 @@ export function PropertyView({
   onAddUnit: (parentId: string | null) => void;
   onEditUnit: (unit: Unit) => void;
   onOpenUnit: (unitId: string) => void;
+  documents?: DocumentRecord[];
+  repository?: LandlordRepository;
+  onDataChange?: (data: LandlordData) => void;
   children?: ReactNode;
 }) {
   const { t, lang } = useI18n();
@@ -518,6 +527,16 @@ export function PropertyView({
         </details>
       ) : null}
       {children}
+      {documents && repository && onDataChange ? (
+        <DocumentsPanel
+          ownerType="property"
+          ownerId={property.id}
+          ownerName={property.name}
+          documents={documents}
+          repository={repository}
+          onDataChange={onDataChange}
+        />
+      ) : null}
     </section>
   );
 }
