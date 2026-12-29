@@ -59,11 +59,14 @@ export function useStepNavigation(draft: ApplicationDraft): StepNavigation {
 
   // A typed address that asked for a locked or unknown step is rewritten to the view shown.
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("view") === "landlord") return;
     syncUrl(view);
   }, [view]);
 
   useEffect(() => {
     const onPopState = () => {
+      // The landlord area has its own URL; leave it alone while the tenant form is hidden.
+      if (new URLSearchParams(window.location.search).get("view") === "landlord") return;
       const resolved = requestedView(draftRef.current);
       syncUrl(resolved);
       setView(resolved);

@@ -1,0 +1,174 @@
+{
+  "demo": true,
+  "name": "Demo Wohnen GmbH",
+  "street": "Beispielstraße",
+  "houseNumber": "1",
+  "postalCode": "10115",
+  "city": "Berlin",
+  "units": {
+    "en": [
+      {
+        "id": "family-1",
+        "name": "Family floor 1",
+        "type": "other",
+        "use": "residential",
+        "floor": "Ground floor",
+        "area": 110,
+        "ownerOccupied": true,
+        "parentId": null
+      },
+      {
+        "id": "family-2",
+        "name": "Family floor 2",
+        "type": "other",
+        "use": "residential",
+        "floor": "1st floor",
+        "area": 95,
+        "ownerOccupied": true,
+        "parentId": null
+      },
+      {
+        "id": "attic",
+        "name": "Attic apartment",
+        "type": "apartment",
+        "use": "residential",
+        "floor": "Attic",
+        "area": 60,
+        "ownerOccupied": false,
+        "parentId": null
+      },
+      {
+        "id": "attic-1",
+        "name": "Attic room 1",
+        "type": "room",
+        "use": "residential",
+        "floor": "Attic",
+        "area": 20,
+        "ownerOccupied": false,
+        "parentId": "attic"
+      },
+      {
+        "id": "attic-2",
+        "name": "Attic room 2",
+        "type": "room",
+        "use": "residential",
+        "floor": "Attic",
+        "area": 18,
+        "ownerOccupied": false,
+        "parentId": "attic"
+      },
+      {
+        "id": "basement",
+        "name": "Basement apartment",
+        "type": "apartment",
+        "use": "residential",
+        "floor": "Basement",
+        "area": 55,
+        "ownerOccupied": false,
+        "parentId": null
+      },
+      {
+        "id": "basement-1",
+        "name": "Basement room 1",
+        "type": "room",
+        "use": "residential",
+        "floor": "Basement",
+        "area": 18,
+        "ownerOccupied": false,
+        "parentId": "basement"
+      },
+      {
+        "id": "basement-2",
+        "name": "Basement room 2",
+        "type": "room",
+        "use": "residential",
+        "floor": "Basement",
+        "area": 16,
+        "ownerOccupied": false,
+        "parentId": "basement"
+      }
+    ],
+    "de": [
+      {
+        "id": "family-1",
+        "name": "Familienetage 1",
+        "type": "other",
+        "use": "residential",
+        "floor": "Erdgeschoss",
+        "area": 110,
+        "ownerOccupied": true,
+        "parentId": null
+      },
+      {
+        "id": "family-2",
+        "name": "Familienetage 2",
+        "type": "other",
+        "use": "residential",
+        "floor": "1. Obergeschoss",
+        "area": 95,
+        "ownerOccupied": true,
+        "parentId": null
+      },
+      {
+        "id": "attic",
+        "name": "Dachgeschosswohnung",
+        "type": "apartment",
+        "use": "residential",
+        "floor": "Dachgeschoss",
+        "area": 60,
+        "ownerOccupied": false,
+        "parentId": null
+      },
+      {
+        "id": "attic-1",
+        "name": "Zimmer 1 im Dachgeschoss",
+        "type": "room",
+        "use": "residential",
+        "floor": "Dachgeschoss",
+        "area": 20,
+        "ownerOccupied": false,
+        "parentId": "attic"
+      },
+      {
+        "id": "attic-2",
+        "name": "Zimmer 2 im Dachgeschoss",
+        "type": "room",
+        "use": "residential",
+        "floor": "Dachgeschoss",
+        "area": 18,
+        "ownerOccupied": false,
+        "parentId": "attic"
+      },
+      {
+        "id": "basement",
+        "name": "Kellerwohnung",
+        "type": "apartment",
+        "use": "residential",
+        "floor": "Keller",
+        "area": 55,
+        "ownerOccupied": false,
+        "parentId": null
+      },
+      {
+        "id": "basement-1",
+        "name": "Zimmer 1 im Keller",
+        "type": "room",
+        "use": "residential",
+        "floor": "Keller",
+        "area": 18,
+        "ownerOccupied": false,
+        "parentId": "basement"
+      },
+      {
+        "id": "basement-2",
+        "name": "Zimmer 2 im Keller",
+        "type": "room",
+        "use": "residential",
+        "floor": "Keller",
+        "area": 16,
+        "ownerOccupied": false,
+        "parentId": "basement"
+      }
+    ]
+  }
+}

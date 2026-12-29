@@ -739,3 +739,109 @@ a {
 .address-credit {
   margin-top: var(--space-3);
 }
+
+/* APF-17 landlord area */
+.app-nav {
+  margin: 0 0 var(--space-4);
+  font-weight: 700;
+}
+[hidden] {
+  display: none !important;
+}
+.landlord-form {
+  display: grid;
+  gap: var(--space-4);
+}
+.landlord-form fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.landlord-subform {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border-strong);
+}
+.landlord-form .field select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-sm, 0.6rem);
+  background: var(--surface);
+  color: var(--text);
+}
+.landlord-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  font-weight: 700;
+}
+.landlord-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.landlord-unit-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  overflow-wrap: anywhere;
+}
+.landlord-unit-row > * {
+  min-width: 0;
+}
+.landlord-units,
+.landlord-rooms {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.landlord-unit {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm, 0.6rem);
+  min-width: 0;
+}
+.landlord-rooms {
+  margin: var(--space-3) 0 0 var(--space-4);
+  padding-left: var(--space-4);
+  border-left: 3px solid var(--border-strong);
+}
+.landlord-details {
+  margin: var(--space-1) 0 0;
+  color: var(--text-muted);
+}
+.landlord-badge {
+  display: inline-block;
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  font-size: 0.85rem;
+}
+.landlord-error {
+  color: var(--danger);
+  font-weight: 600;
+  margin-top: var(--space-3);
+}
+.landlord-status {
+  margin: 0;
+  color: var(--text-muted);
+}
+@media (max-width: 639px) {
+  .landlord-form .field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .landlord-rooms {
+    margin-left: 0;
+    padding-left: var(--space-2);
+  }
+}
