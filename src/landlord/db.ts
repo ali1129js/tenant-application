@@ -1,4 +1,4 @@
-import { emptyLandlordData, LandlordDataSchema, readLandlordData } from "./schema";
+import { emptyLandlordData, LandlordDataSchema, PropertySchema, readLandlordData } from "./schema";
 import { newId } from "./schema";
 import type {
   DocumentOwnerType,
@@ -9,6 +9,8 @@ import type {
   Unit,
   UnitFileFields,
   UnitInput,
+  EnergyCertificate,
+  ListingPosting,
 } from "./schema";
 
 /** Separate from the tenant drafts in localStorage, which this module never touches. */
@@ -70,6 +72,48 @@ export interface LandlordRepository {
     direction: "up" | "down",
   ): Promise<LandlordData>;
   deleteDocument(documentId: string): Promise<LandlordData>;
+  saveEnergy(propertyId: string, energy: EnergyCertificate): Promise<LandlordData>;
+  addListingPosting(unitId: string, posting: ListingPosting): Promise<LandlordData>;
+  deleteListingPosting(unitId: string, postingId: string): Promise<LandlordData>;
+}
+
+const LISTING_KEYS = [
+  "name",
+  "area",
+  "kaltmieteCents",
+  "nebenkostenKind",
+  "nebenkostenCents",
+  "depositCents",
+  "availableFrom",
+  "furnishing",
+  "sharedFacilities",
+  "advertisingMode",
+] as const;
+
+function listingFieldsChanged(before: Unit, after: Partial<Unit>): boolean {
+  return LISTING_KEYS.some(
+    (key) => key in after && JSON.stringify(after[key]) !== JSON.stringify(before[key]),
+  );
+}
+
+/** APF-21: editing an apartment's advertising mode or shared facilities marks it and its rooms. */
+function markApartmentListingChanges(units: Unit[], incoming: UnitInput): Unit[] {
+  const before = units.find((u) => u.id === incoming.id);
+  const merged = before ? mergeUnitEdit(before, incoming) : (incoming as Unit);
+  const now = new Date().toISOString();
+  const apartmentChanged =
+    before !== undefined &&
+    before.type === "apartment" &&
+    (before.advertisingMode !== merged.advertisingMode ||
+      before.sharedFacilities !== merged.sharedFacilities);
+  const ownChanged = before !== undefined && listingFieldsChanged(before, merged);
+  return units.map((u) => {
+    if (u.id === incoming.id) {
+      return ownChanged || apartmentChanged ? { ...merged, listingChangedAt: now } : merged;
+    }
+    if (apartmentChanged && u.parentId === incoming.id) return { ...u, listingChangedAt: now };
+    return u;
+  });
 }
 
 const FILE_KEYS = [
@@ -185,12 +229,17 @@ export const landlordRepository: LandlordRepository = {
           ...data,
           properties: data.properties.map((property) =>
             property.id === fields.id
-              ? { ...property, ...fields, units: property.units }
+              ? {
+                  ...property,
+                  ...fields,
+                  energy: fields.energy ?? property.energy,
+                  units: property.units,
+                }
               : property,
           ),
         };
       }
-      const created: Property = { ...fields, units: [] };
+      const created: Property = PropertySchema.parse({ ...fields, units: [] });
       return { ...data, properties: [...data.properties, created] };
     });
   },
@@ -208,9 +257,7 @@ export const landlordRepository: LandlordRepository = {
           return {
             ...property,
             units: exists
-              ? property.units.map((other) =>
-                  other.id === unit.id ? mergeUnitEdit(other, unit) : other,
-                )
+              ? markApartmentListingChanges(property.units, unit)
               : [...property.units, unit],
           };
         }),
@@ -227,7 +274,17 @@ export const landlordRepository: LandlordRepository = {
         ...data,
         properties: data.properties.map((property) => ({
           ...property,
-          units: property.units.map((unit) => (unit.id === unitId ? { ...unit, ...fields } : unit)),
+          units: property.units.map((unit) =>
+            unit.id === unitId
+              ? {
+                  ...unit,
+                  ...fields,
+                  listingChangedAt: listingFieldsChanged(unit, fields)
+                    ? new Date().toISOString()
+                    : unit.listingChangedAt,
+                }
+              : unit,
+          ),
         })),
       };
     });
@@ -533,6 +590,49 @@ export const landlordRepository: LandlordRepository = {
     } finally {
       db.close();
     }
+  },
+
+  saveEnergy(propertyId, energy) {
+    return run((data) => {
+      if (!data.properties.some((p) => p.id === propertyId)) throw new Error("Unknown property");
+      return {
+        ...data,
+        properties: data.properties.map((p) => (p.id === propertyId ? { ...p, energy } : p)),
+      };
+    });
+  },
+
+  addListingPosting(unitId, posting) {
+    return run((data) => {
+      if (!data.properties.some((p) => p.units.some((u) => u.id === unitId))) {
+        throw new Error("Unknown unit");
+      }
+      return {
+        ...data,
+        properties: data.properties.map((property) => ({
+          ...property,
+          units: property.units.map((unit) =>
+            unit.id === unitId
+              ? { ...unit, listingPostings: [...unit.listingPostings, posting] }
+              : unit,
+          ),
+        })),
+      };
+    });
+  },
+
+  deleteListingPosting(unitId, postingId) {
+    return run((data) => ({
+      ...data,
+      properties: data.properties.map((property) => ({
+        ...property,
+        units: property.units.map((unit) =>
+          unit.id === unitId
+            ? { ...unit, listingPostings: unit.listingPostings.filter((p) => p.id !== postingId) }
+            : unit,
+        ),
+      })),
+    }));
   },
 };
 

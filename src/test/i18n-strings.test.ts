@@ -18,6 +18,8 @@ const SAME_ON_PURPOSE = new Set([
   "theme.nordic",
   "theme.gloss",
   "theme.neon",
+  "listing.portal.immoscout24",
+  "listing.portal.kleinanzeigen",
 ]);
 
 describe("UI strings: English and German files", () => {

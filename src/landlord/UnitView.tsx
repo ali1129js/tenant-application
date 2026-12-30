@@ -1,5 +1,6 @@
 import type { LandlordRepository } from "./db";
 import { DocumentsPanel } from "./DocumentsPanel";
+import { ListingPanel } from "./ListingPanel";
 import type { DocumentRecord, LandlordData } from "./schema";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useI18n } from "../i18n/useI18n";
@@ -405,6 +406,16 @@ export function UnitView({
           </button>
         </div>
       </form>
+
+      {documents && repository && onDataChange ? (
+        <ListingPanel
+          property={property}
+          unit={unit}
+          documents={documents}
+          repository={repository}
+          onDataChange={onDataChange}
+        />
+      ) : null}
 
       {documents && repository && onDataChange ? (
         <DocumentsPanel

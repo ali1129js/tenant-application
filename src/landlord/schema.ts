@@ -18,6 +18,36 @@ const id = z.string().min(1);
 /** Money is stored as integer cents. null means "not entered yet". */
 const cents = z.number().int().nonnegative().max(1_000_000_000).nullable();
 
+const optionalDay = z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/)]);
+
+/** APF-21: a portal where a listing was posted, with its link and posting date. */
+export const ListingPostingSchema = z.looseObject({
+  id,
+  portal: z.string().trim().min(1).max(100),
+  link: z.string().trim().max(500).default(""),
+  postedAt: optionalDay.default(""),
+  recordedAt: z.string().min(1),
+});
+export type ListingPosting = z.infer<typeof ListingPostingSchema>;
+
+export const ENERGY_CERTIFICATE_TYPES = ["", "demand", "consumption"] as const;
+export type EnergyCertificateType = (typeof ENERGY_CERTIFICATE_TYPES)[number];
+
+/** APF-21: the energy certificate of a property. */
+export const EnergyCertificateSchema = z.looseObject({
+  type: z.enum(ENERGY_CERTIFICATE_TYPES).default(""),
+  finalEnergyValue: z.number().nonnegative().finite().nullable().default(null),
+  heatingSource: z.string().trim().max(200).default(""),
+  yearBuilt: z.number().int().min(1000).max(2200).nullable().default(null),
+  efficiencyClass: z.string().trim().max(10).default(""),
+  expiryDate: optionalDay.default(""),
+});
+export type EnergyCertificate = z.infer<typeof EnergyCertificateSchema>;
+
+export function emptyEnergyCertificate(): EnergyCertificate {
+  return EnergyCertificateSchema.parse({});
+}
+
 // Loose objects keep fields added by later versions instead of dropping them on save.
 export const UnitSchema = z.looseObject({
   id,
@@ -44,6 +74,9 @@ export const UnitSchema = z.looseObject({
   privateNotes: z.string().trim().max(5000).default(""),
   advertisingMode: z.enum(ADVERTISING_MODES).default("whole"),
   archived: z.boolean().default(false),
+  // APF-21: portal postings recorded by the landlord, and when listing details last changed.
+  listingPostings: z.array(ListingPostingSchema).default([]),
+  listingChangedAt: z.string().default(""),
 });
 export type Unit = z.infer<typeof UnitSchema>;
 /** What callers may pass: the APF-18 unit file fields are optional and get their defaults. */
@@ -71,6 +104,7 @@ export const PropertyFieldsSchema = z.looseObject({
   houseNumber: text,
   postalCode: text,
   city: text,
+  energy: EnergyCertificateSchema.default(emptyEnergyCertificate),
 });
 
 export function parentIsValid(units: readonly Unit[], unit: Unit): boolean {
@@ -101,7 +135,7 @@ export const PropertySchema = PropertyFieldsSchema.extend({
   });
 });
 export type Property = z.infer<typeof PropertySchema>;
-export type PropertyFields = z.infer<typeof PropertyFieldsSchema>;
+export type PropertyFields = z.input<typeof PropertyFieldsSchema>;
 
 export const LANDLORD_SCHEMA_VERSION = 2;
 /** APF-17 wrote version 1, without unit files. */

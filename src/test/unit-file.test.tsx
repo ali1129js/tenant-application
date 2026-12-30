@@ -331,7 +331,10 @@ describe("unit file (APF-18)", () => {
       privateNotes: "",
       advertisingMode: "whole",
       archived: false,
+      listingPostings: [],
+      listingChangedAt: "",
     });
+    expect(migrated.properties[0]!.energy.type).toBe("");
     expect(migrated.properties[0]!.units[1]!.parentId).toBeNull();
     expect(() => readLandlordData({ version: 3, properties: [] })).toThrow();
   });

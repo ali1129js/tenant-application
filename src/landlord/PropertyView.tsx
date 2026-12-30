@@ -18,6 +18,7 @@ import {
 import type { I18n } from "../i18n/strings";
 import type { LandlordRepository } from "./db";
 import { DocumentsPanel } from "./DocumentsPanel";
+import { EnergyPanel } from "./ListingPanel";
 import type { DocumentRecord, LandlordData } from "./schema";
 
 function typeLabel(t: I18n["t"], type: UnitType): string {
@@ -527,6 +528,9 @@ export function PropertyView({
         </details>
       ) : null}
       {children}
+      {repository && onDataChange ? (
+        <EnergyPanel property={property} repository={repository} onDataChange={onDataChange} />
+      ) : null}
       {documents && repository && onDataChange ? (
         <DocumentsPanel
           ownerType="property"
