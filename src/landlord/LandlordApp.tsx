@@ -3,6 +3,7 @@ import demo from "../data/demo-property.json";
 import { useI18n } from "../i18n/useI18n";
 import { landlordRepository, type LandlordRepository } from "./db";
 import { PropertyForm, PropertyView, UnitForm } from "./PropertyView";
+import { BackupPanel } from "./BackupPanel";
 import { UnitView, UnknownUnit } from "./UnitView";
 import { landlordHref, unitHref } from "./unitFile";
 import type { UnitFileFields } from "./schema";
@@ -333,6 +334,10 @@ export function LandlordApp({
             </div>
           ) : null}
         </>
+      ) : null}
+
+      {state.status === "ready" && !editor ? (
+        <BackupPanel data={state.data} onRestored={(data) => setState({ status: "ready", data })} />
       ) : null}
 
       <p className="landlord-status" role="status" aria-live="polite">

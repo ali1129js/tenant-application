@@ -146,6 +146,7 @@ async function run(change?: (data: LandlordData) => unknown): Promise<LandlordDa
             if (change) {
               result = LandlordDataSchema.parse(change(current));
               store.put(result, KEY);
+              markChanged(store);
             } else {
               result = current;
             }
@@ -329,6 +330,7 @@ export const landlordRepository: LandlordRepository = {
               result = LandlordDataSchema.parse({ ...current, documents: [...docs, normalized] });
               blobs.put(storedBlob, normalized.id);
               store.put(result, KEY);
+              markChanged(store);
             } catch (error) {
               failure = error;
               tx.abort();
@@ -426,6 +428,7 @@ export const landlordRepository: LandlordRepository = {
               result = LandlordDataSchema.parse({ ...current, documents: docs });
               if (storedReplacement) blobs.put(storedReplacement, documentId);
               store.put(result, KEY);
+              markChanged(store);
             } catch (error) {
               failure = error;
               tx.abort();
@@ -507,12 +510,153 @@ export const landlordRepository: LandlordRepository = {
               result = LandlordDataSchema.parse({ ...current, documents: docs });
               blobs.delete(documentId);
               store.put(result, KEY);
+              markChanged(store);
             } catch (error) {
               failure = error;
               tx.abort();
             }
           };
           tx.oncomplete = () => resolve(result);
+          tx.onabort = () =>
+            reject(
+              failure instanceof Error
+                ? failure
+                : (tx.error ?? new Error("IndexedDB transaction aborted")),
+            );
+          tx.onerror = () => {
+            failure ??= tx.error;
+          };
+        } catch (error) {
+          reject(error instanceof Error ? error : new Error("IndexedDB transaction failed"));
+        }
+      });
+    } finally {
+      db.close();
+    }
+  },
+};
+
+const META_KEY = "backup-meta";
+
+/** APF-20: when the landlord data last changed and when it was last backed up. */
+export interface BackupMeta {
+  lastChangeAt: string | null;
+  lastBackupAt: string | null;
+}
+
+function readMeta(raw: unknown): BackupMeta {
+  const rec = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
+  return {
+    lastChangeAt: typeof rec.lastChangeAt === "string" ? rec.lastChangeAt : null,
+    lastBackupAt: typeof rec.lastBackupAt === "string" ? rec.lastBackupAt : null,
+  };
+}
+
+/** Records that landlord data changed, inside the same transaction as the change. */
+function markChanged(store: IDBObjectStore): void {
+  const req = store.get(META_KEY);
+  req.onsuccess = () => {
+    store.put(
+      { ...readMeta(req.result as unknown), lastChangeAt: new Date().toISOString() },
+      META_KEY,
+    );
+  };
+}
+
+export interface BackupStorage {
+  readBackupMeta(): Promise<BackupMeta>;
+  /** Records a successful backup download. Data is untouched. */
+  markBackedUp(at: string): Promise<BackupMeta>;
+  /** Landlord data and every document blob, read in one transaction. */
+  exportSnapshot(): Promise<{ data: LandlordData; blobs: Map<string, Blob> }>;
+  /** Replaces all landlord data and blobs in one transaction. Throws without changing anything on failure. */
+  replaceAll(data: LandlordData, blobs: Map<string, Blob>): Promise<LandlordData>;
+}
+
+export const backupStorage: BackupStorage = {
+  async readBackupMeta() {
+    const db = await openDatabase();
+    try {
+      return await new Promise<BackupMeta>((resolve, reject) => {
+        const tx = db.transaction(STORE, "readonly");
+        const req = tx.objectStore(STORE).get(META_KEY);
+        req.onsuccess = () => resolve(readMeta(req.result as unknown));
+        req.onerror = () => reject(req.error ?? new Error("Could not read backup status"));
+      });
+    } finally {
+      db.close();
+    }
+  },
+
+  async markBackedUp(at) {
+    const db = await openDatabase();
+    try {
+      return await new Promise<BackupMeta>((resolve, reject) => {
+        const tx = db.transaction(STORE, "readwrite");
+        const store = tx.objectStore(STORE);
+        let next: BackupMeta = { lastChangeAt: null, lastBackupAt: at };
+        const req = store.get(META_KEY);
+        req.onsuccess = () => {
+          next = { ...readMeta(req.result as unknown), lastBackupAt: at };
+          store.put(next, META_KEY);
+        };
+        tx.oncomplete = () => resolve(next);
+        tx.onabort = () => reject(tx.error ?? new Error("Could not record the backup"));
+      });
+    } finally {
+      db.close();
+    }
+  },
+
+  async exportSnapshot() {
+    const db = await openDatabase();
+    try {
+      return await new Promise<{ data: LandlordData; blobs: Map<string, Blob> }>(
+        (resolve, reject) => {
+          const tx = db.transaction([STORE, BLOBS_STORE], "readonly");
+          const dataReq = tx.objectStore(STORE).get(KEY);
+          const blobs = tx.objectStore(BLOBS_STORE);
+          const keysReq = blobs.getAllKeys();
+          const valuesReq = blobs.getAll();
+          tx.oncomplete = () => {
+            try {
+              const data = readLandlordData(dataReq.result as unknown);
+              const map = new Map<string, Blob>();
+              keysReq.result.forEach((key, index) => {
+                const blob = fromStoredBlob(valuesReq.result[index] as unknown);
+                if (blob) map.set(String(key), blob);
+              });
+              resolve({ data, blobs: map });
+            } catch (error) {
+              reject(error instanceof Error ? error : new Error("Could not read landlord data"));
+            }
+          };
+          tx.onerror = () => reject(tx.error ?? new Error("Could not read landlord data"));
+          tx.onabort = () => reject(tx.error ?? new Error("Could not read landlord data"));
+        },
+      );
+    } finally {
+      db.close();
+    }
+  },
+
+  async replaceAll(data, blobs) {
+    const validated = LandlordDataSchema.parse(data);
+    const stored = new Map<string, Blob | { bytes: ArrayBuffer; type: string }>();
+    for (const [id, blob] of blobs) stored.set(id, await toStoredBlob(blob));
+    const db = await openDatabase();
+    try {
+      return await new Promise<LandlordData>((resolve, reject) => {
+        let failure: unknown;
+        try {
+          const tx = db.transaction([STORE, BLOBS_STORE], "readwrite");
+          const store = tx.objectStore(STORE);
+          const blobStore = tx.objectStore(BLOBS_STORE);
+          blobStore.clear();
+          for (const [id, value] of stored) blobStore.put(value, id);
+          store.put(validated, KEY);
+          markChanged(store);
+          tx.oncomplete = () => resolve(validated);
           tx.onabort = () =>
             reject(
               failure instanceof Error

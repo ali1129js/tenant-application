@@ -894,3 +894,16 @@ a {
   cursor: pointer;
   font-weight: 700;
 }
+
+/* APF-20 backup panel */
+.landlord-backup {
+  margin-top: 1.5rem;
+}
+.landlord-backup-reminder {
+  border-left: 4px solid currentColor;
+  padding-left: 0.75rem;
+  font-weight: 600;
+}
+.landlord-backup-check ul {
+  margin: 0.5rem 0;
+}
