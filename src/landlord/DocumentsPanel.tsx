@@ -1,3 +1,4 @@
+import { formatDay } from "../lib/dates";
 import { useId, useRef, useState, type ChangeEvent } from "react";
 import { useI18n } from "../i18n/useI18n";
 import type { LandlordRepository } from "./db";
@@ -18,6 +19,7 @@ import {
   type DocumentRecord,
   type LandlordData,
 } from "./schema";
+import { FormField } from "../components/FormField";
 
 export interface DocumentsPanelProps {
   ownerType: DocumentOwnerType;
@@ -46,7 +48,7 @@ export function DocumentsPanel({
   repository,
   onDataChange,
 }: DocumentsPanelProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const uid = useId();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -215,18 +217,17 @@ export function DocumentsPanel({
 
   return (
     <section
-      className="panel stack"
+      className="panel landlord-section"
       aria-labelledby={uid + "-title"}
       data-testid={`docs-panel-${ownerType}-${ownerId}`}
     >
       <h3 id={uid + "-title"}>{t("docs.title", { name: ownerName })}</h3>
-      <p className="field-hint" role="note">
+      <p className="field-hint landlord-note" role="note">
         {t("docs.fictionalNotice")}
       </p>
 
       <div className="field-grid">
-        <div className="field">
-          <label htmlFor={uid + "-cat"}>{t("docs.category")}</label>
+        <FormField label={t("docs.category")} htmlFor={uid + "-cat"}>
           <select
             id={uid + "-cat"}
             value={category}
@@ -238,25 +239,23 @@ export function DocumentsPanel({
               </option>
             ))}
           </select>
-        </div>
-        <div className="field">
-          <label htmlFor={uid + "-date"}>{t("docs.date")}</label>
+        </FormField>
+        <FormField label={t("docs.date")} htmlFor={uid + "-date"}>
           <input
             id={uid + "-date"}
             type="date"
             value={documentDate}
             onChange={(e) => setDocumentDate(e.target.value)}
           />
-        </div>
-        <div className="field">
-          <label htmlFor={uid + "-exp"}>{t("docs.expiry")}</label>
+        </FormField>
+        <FormField label={t("docs.expiry")} htmlFor={uid + "-exp"}>
           <input
             id={uid + "-exp"}
             type="date"
             value={expiryDate}
             onChange={(e) => setExpiryDate(e.target.value)}
           />
-        </div>
+        </FormField>
       </div>
 
       <label className="landlord-check">
@@ -296,8 +295,11 @@ export function DocumentsPanel({
         </p>
       ) : null}
 
-      <div className="field">
-        <label htmlFor={uid + "-filter"}>{t("docs.filterLabel")}</label>
+      <FormField
+        className="documents-filter"
+        label={t("docs.filterLabel")}
+        htmlFor={uid + "-filter"}
+      >
         <select
           id={uid + "-filter"}
           value={filter}
@@ -310,7 +312,7 @@ export function DocumentsPanel({
             </option>
           ))}
         </select>
-      </div>
+      </FormField>
 
       {listingPhotos.length > 0 ? (
         <div className="stack" data-testid={`listing-photos-${ownerId}`}>
@@ -359,7 +361,7 @@ export function DocumentsPanel({
       ) : null}
 
       {visibleDocs.length === 0 ? (
-        <p className="field-hint">{t("docs.empty")}</p>
+        <p className="landlord-empty">{t("docs.empty")}</p>
       ) : (
         <ul className="landlord-units" data-testid={`docs-list-${ownerId}`}>
           {visibleDocs.map((doc) => {
@@ -383,8 +385,10 @@ export function DocumentsPanel({
                     ) : null}
                     <p className="landlord-details">
                       {formatFileSize(doc.sizeBytes)}
-                      {doc.documentDate ? ` · ${doc.documentDate}` : ""}
-                      {doc.expiryDate ? ` · ${t("docs.expiresPrefix")} ${doc.expiryDate}` : ""}
+                      {doc.documentDate ? ` · ${formatDay(doc.documentDate, lang)}` : ""}
+                      {doc.expiryDate
+                        ? ` · ${t("docs.expiresPrefix")} ${formatDay(doc.expiryDate, lang)}`
+                        : ""}
                     </p>
                   </div>
                   <div className="landlord-actions">

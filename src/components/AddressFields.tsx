@@ -10,6 +10,7 @@ import {
 import { useI18n } from "../i18n/useI18n";
 import { fieldId } from "./fieldId";
 import { TextField } from "./TextField";
+import { FormField } from "./FormField";
 
 interface Props {
   draft: ApplicationDraft;
@@ -179,8 +180,12 @@ export function AddressFields({ draft, onChange, onFill, onBlur, errorFor }: Pro
       </p>
 
       <div className="field-grid">
-        <div className={error ? "field field-invalid combobox" : "field combobox"}>
-          <label htmlFor={streetId}>{t("form.label.street")}</label>
+        <FormField
+          label={t("form.label.street")}
+          htmlFor={streetId}
+          invalid={Boolean(error)}
+          className="combobox"
+        >
           {enabled ? (
             <p id={hintId} className="field-hint">
               {t("form.hint.street")}
@@ -249,7 +254,7 @@ export function AddressFields({ draft, onChange, onFill, onBlur, errorFor }: Pro
           <p className="sr-only" role="status" aria-live="polite">
             {announcement}
           </p>
-        </div>
+        </FormField>
 
         {OTHER_FIELDS.map(({ field, autoComplete, inputMode }) => (
           <TextField

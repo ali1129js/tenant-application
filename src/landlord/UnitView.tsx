@@ -1,3 +1,4 @@
+import { formatDay } from "../lib/dates";
 import type { LandlordRepository } from "./db";
 import { DocumentsPanel } from "./DocumentsPanel";
 import { ListingPanel } from "./ListingPanel";
@@ -21,6 +22,7 @@ import {
   type Unit,
   type UnitFileFields,
 } from "./schema";
+import { FormField } from "../components/FormField";
 
 function typeLabel(t: I18n["t"], type: UnitType): string {
   const labels: Record<UnitType, string> = {
@@ -151,8 +153,7 @@ export function UnitView({
 
   function moneyField(key: MoneyKey, label: string) {
     return (
-      <div className="field">
-        <label htmlFor={uid + key}>{label}</label>
+      <FormField className="field-short" label={label} htmlFor={uid + key}>
         <input
           id={uid + key}
           inputMode="decimal"
@@ -166,7 +167,7 @@ export function UnitView({
             {errors[key]}
           </p>
         ) : null}
-      </div>
+      </FormField>
     );
   }
 
@@ -246,13 +247,7 @@ export function UnitView({
           </div>
           <div>
             <dt>{t("unit.availableFrom")}</dt>
-            <dd>
-              {unit.availableFrom
-                ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(
-                    new Date(unit.availableFrom + "T00:00:00Z"),
-                  )
-                : t("unit.notSet")}
-            </dd>
+            <dd>{unit.availableFrom ? formatDay(unit.availableFrom, lang) : t("unit.notSet")}</dd>
           </div>
           <div>
             <dt>{t("unit.furnishing")}</dt>
@@ -316,18 +311,16 @@ export function UnitView({
         <h2 id={uid + "edit"}>{t("unit.editFile")}</h2>
         <fieldset disabled={saving}>
           <div className="field-grid">
-            <div className="field">
-              <label htmlFor={uid + "code"}>{t("unit.code")}</label>
+            <FormField label={t("unit.code")} htmlFor={uid + "code"}>
               <input
                 id={uid + "code"}
                 value={code}
                 maxLength={50}
                 onChange={(e) => setCode(e.target.value)}
               />
-            </div>
+            </FormField>
             {moneyField("kaltmieteCents", t("unit.kaltmieteInput"))}
-            <div className="field">
-              <label htmlFor={uid + "kind"}>{t("unit.nebenkostenKind")}</label>
+            <FormField label={t("unit.nebenkostenKind")} htmlFor={uid + "kind"}>
               <select
                 id={uid + "kind"}
                 value={kind}
@@ -339,32 +332,29 @@ export function UnitView({
                   </option>
                 ))}
               </select>
-            </div>
+            </FormField>
             {kind !== "included"
               ? moneyField("nebenkostenCents", t("unit.nebenkostenInput"))
               : null}
             {moneyField("depositCents", t("unit.depositInput"))}
-            <div className="field">
-              <label htmlFor={uid + "from"}>{t("unit.availableFrom")}</label>
+            <FormField label={t("unit.availableFrom")} htmlFor={uid + "from"}>
               <input
                 id={uid + "from"}
                 type="date"
                 value={availableFrom}
                 onChange={(e) => setAvailableFrom(e.target.value)}
               />
-            </div>
-            <div className="field">
-              <label htmlFor={uid + "furnishing"}>{t("unit.furnishing")}</label>
+            </FormField>
+            <FormField label={t("unit.furnishing")} htmlFor={uid + "furnishing"}>
               <input
                 id={uid + "furnishing"}
                 value={furnishing}
                 maxLength={200}
                 onChange={(e) => setFurnishing(e.target.value)}
               />
-            </div>
+            </FormField>
             {unit.type === "apartment" ? (
-              <div className="field">
-                <label htmlFor={uid + "mode"}>{t("unit.advertising")}</label>
+              <FormField label={t("unit.advertising")} htmlFor={uid + "mode"}>
                 <select
                   id={uid + "mode"}
                   value={mode}
@@ -376,29 +366,27 @@ export function UnitView({
                     </option>
                   ))}
                 </select>
-              </div>
+              </FormField>
             ) : null}
           </div>
-          <div className="field">
-            <label htmlFor={uid + "shared"}>{t("unit.shared")}</label>
+          <FormField label={t("unit.shared")} htmlFor={uid + "shared"}>
             <textarea
               id={uid + "shared"}
-              rows={2}
+              rows={4}
               maxLength={2000}
               value={shared}
               onChange={(e) => setShared(e.target.value)}
             />
-          </div>
-          <div className="field">
-            <label htmlFor={uid + "notes"}>{t("unit.notes")}</label>
+          </FormField>
+          <FormField label={t("unit.notes")} htmlFor={uid + "notes"}>
             <textarea
               id={uid + "notes"}
-              rows={3}
+              rows={4}
               maxLength={5000}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
             />
-          </div>
+          </FormField>
         </fieldset>
         {failed ? (
           <p className="landlord-error" role="alert">
@@ -462,7 +450,7 @@ export function UnitView({
         />
       ) : null}
 
-      <section className="panel" aria-labelledby={uid + "manage"}>
+      <section className="panel landlord-section" aria-labelledby={uid + "manage"}>
         <h2 id={uid + "manage"}>{t("unit.manage")}</h2>
         <p className="field-hint">{t("unit.duplicateHint")}</p>
         <div className="landlord-actions">

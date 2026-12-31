@@ -21,6 +21,7 @@ import { DocumentsPanel } from "./DocumentsPanel";
 import { CostsPanel } from "./CostsPanel";
 import { EnergyPanel } from "./ListingPanel";
 import type { DocumentRecord, LandlordData } from "./schema";
+import { FormField } from "../components/FormField";
 
 function typeLabel(t: I18n["t"], type: UnitType): string {
   const labels: Record<UnitType, string> = {
@@ -148,8 +149,7 @@ export function PropertyForm({
       <fieldset disabled={saving}>
         <div className="field-grid">
           {PROPERTY_KEYS.map((key) => (
-            <div className="field" key={key}>
-              <label htmlFor={uid + key}>{labels[key]}</label>
+            <FormField label={labels[key]} htmlFor={uid + key} key={key}>
               <input
                 id={uid + key}
                 value={values[key]}
@@ -157,7 +157,7 @@ export function PropertyForm({
                 maxLength={200}
                 onChange={(event) => setValues({ ...values, [key]: event.target.value })}
               />
-            </div>
+            </FormField>
           ))}
         </div>
       </fieldset>
@@ -255,7 +255,7 @@ export function UnitForm({
 
   return (
     <form
-      className="landlord-form landlord-subform"
+      className="landlord-card landlord-form landlord-subform"
       ref={ref}
       onSubmit={submit}
       noValidate
@@ -266,8 +266,7 @@ export function UnitForm({
       </h3>
       <fieldset disabled={saving}>
         <div className="field-grid">
-          <div className="field">
-            <label htmlFor={uid + "name"}>{t("landlord.unitName")}</label>
+          <FormField label={t("landlord.unitName")} htmlFor={uid + "name"}>
             <input
               id={uid + "name"}
               value={name}
@@ -275,9 +274,8 @@ export function UnitForm({
               maxLength={200}
               onChange={(e) => setName(e.target.value)}
             />
-          </div>
-          <div className="field">
-            <label htmlFor={uid + "type"}>{t("landlord.type")}</label>
+          </FormField>
+          <FormField label={t("landlord.type")} htmlFor={uid + "type"}>
             <select
               id={uid + "type"}
               value={type}
@@ -289,9 +287,8 @@ export function UnitForm({
                 </option>
               ))}
             </select>
-          </div>
-          <div className="field">
-            <label htmlFor={uid + "use"}>{t("landlord.use")}</label>
+          </FormField>
+          <FormField label={t("landlord.use")} htmlFor={uid + "use"}>
             <select
               id={uid + "use"}
               value={use}
@@ -303,18 +300,16 @@ export function UnitForm({
                 </option>
               ))}
             </select>
-          </div>
-          <div className="field">
-            <label htmlFor={uid + "floor"}>{t("landlord.floor")}</label>
+          </FormField>
+          <FormField label={t("landlord.floor")} htmlFor={uid + "floor"}>
             <input
               id={uid + "floor"}
               value={floor}
               maxLength={200}
               onChange={(e) => setFloor(e.target.value)}
             />
-          </div>
-          <div className="field">
-            <label htmlFor={uid + "area"}>{t("landlord.area")}</label>
+          </FormField>
+          <FormField label={t("landlord.area")} htmlFor={uid + "area"}>
             <input
               id={uid + "area"}
               inputMode="decimal"
@@ -322,10 +317,9 @@ export function UnitForm({
               required
               onChange={(e) => setArea(e.target.value)}
             />
-          </div>
+          </FormField>
           {type === "room" ? (
-            <div className="field">
-              <label htmlFor={uid + "parent"}>{t("landlord.parent")}</label>
+            <FormField label={t("landlord.parent")} htmlFor={uid + "parent"}>
               <select
                 id={uid + "parent"}
                 value={parent}
@@ -338,7 +332,7 @@ export function UnitForm({
                   </option>
                 ))}
               </select>
-            </div>
+            </FormField>
           ) : null}
         </div>
         <label className="landlord-check">

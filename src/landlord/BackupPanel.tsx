@@ -19,6 +19,7 @@ import {
 } from "./backup";
 import type { LandlordData } from "./schema";
 import { formatFileSize } from "./files";
+import { FormField } from "../components/FormField";
 
 type Checked = Extract<BackupCheck, { ok: true }>;
 
@@ -174,9 +175,11 @@ export function BackupPanel({ data, storage = backupStorage, onRestored }: Backu
   const reminder = backupReminder(meta, hasLandlordData(data));
 
   return (
-    <section className="panel landlord-backup" aria-labelledby={`${uid}-title`}>
+    <section className="panel landlord-section landlord-backup" aria-labelledby={`${uid}-title`}>
       <h2 id={`${uid}-title`}>{t("backup.title")}</h2>
-      <p>{t("backup.privacy")}</p>
+      <p className="field-hint landlord-note" role="note">
+        {t("backup.privacy")}
+      </p>
       <p>
         {t("backup.lastBackup")}: <strong>{formatDate(meta.lastBackupAt)}</strong>
       </p>
@@ -191,8 +194,7 @@ export function BackupPanel({ data, storage = backupStorage, onRestored }: Backu
         </button>
       </div>
 
-      <div className="field">
-        <label htmlFor={`${uid}-file`}>{t("backup.chooseFile")}</label>
+      <FormField label={t("backup.chooseFile")} htmlFor={`${uid}-file`}>
         <input
           id={`${uid}-file`}
           ref={fileRef}
@@ -201,10 +203,10 @@ export function BackupPanel({ data, storage = backupStorage, onRestored }: Backu
           onChange={(event) => void onFile(event)}
         />
         <p className="field-hint">{t("backup.verifyHint")}</p>
-      </div>
+      </FormField>
 
       {checked ? (
-        <div className="landlord-backup-check">
+        <div className="landlord-card landlord-backup-check">
           <h3>{t("backup.contents")}</h3>
           <ul>
             <li>{t("backup.countProperties", { count: checked.counts.properties })}</li>
@@ -254,30 +256,34 @@ export function BackupPanel({ data, storage = backupStorage, onRestored }: Backu
         {message}
       </p>
 
-      <h3>{t("backup.storageTitle")}</h3>
-      <p>
-        {storageStatus.usageBytes === null
-          ? t("backup.storageUnknown")
-          : t("backup.storageUsage", {
-              n: formatFileSize(storageStatus.usageBytes),
-              total:
-                storageStatus.quotaBytes === null ? "?" : formatFileSize(storageStatus.quotaBytes),
-            })}
-      </p>
-      <p>
-        {storageStatus.persisted === null
-          ? t("backup.persistUnknown")
-          : storageStatus.persisted
-            ? t("backup.persistGranted")
-            : t("backup.persistNotGranted")}
-      </p>
-      {storageStatus.persisted === false ? (
-        <button type="button" className="btn" onClick={() => void requestPersist()}>
-          {t("backup.persistRequest")}
-        </button>
-      ) : null}
-      {persistDenied ? <p role="status">{t("backup.persistDenied")}</p> : null}
-      <p className="field-hint">{t("backup.persistNote")}</p>
+      <div className="landlord-card">
+        <h3>{t("backup.storageTitle")}</h3>
+        <p>
+          {storageStatus.usageBytes === null
+            ? t("backup.storageUnknown")
+            : t("backup.storageUsage", {
+                n: formatFileSize(storageStatus.usageBytes),
+                total:
+                  storageStatus.quotaBytes === null
+                    ? "?"
+                    : formatFileSize(storageStatus.quotaBytes),
+              })}
+        </p>
+        <p>
+          {storageStatus.persisted === null
+            ? t("backup.persistUnknown")
+            : storageStatus.persisted
+              ? t("backup.persistGranted")
+              : t("backup.persistNotGranted")}
+        </p>
+        {storageStatus.persisted === false ? (
+          <button type="button" className="btn" onClick={() => void requestPersist()}>
+            {t("backup.persistRequest")}
+          </button>
+        ) : null}
+        {persistDenied ? <p role="status">{t("backup.persistDenied")}</p> : null}
+        <p className="field-hint">{t("backup.persistNote")}</p>
+      </div>
     </section>
   );
 }

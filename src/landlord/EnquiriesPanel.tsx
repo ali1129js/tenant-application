@@ -1,3 +1,4 @@
+import { formatDay } from "../lib/dates";
 import { useId, useState, type FormEvent } from "react";
 import { useI18n } from "../i18n/useI18n";
 import { invitationText, overlappingOtherUnits, propertyAddress, viewingIcs } from "./calendar";
@@ -13,6 +14,7 @@ import {
   type Unit,
   type Viewing,
 } from "./schema";
+import { FormField } from "../components/FormField";
 
 interface EnquiryDraft {
   name: string;
@@ -219,12 +221,13 @@ export function EnquiriesPanel({
           {statusLabel(enquiry.status)}
         </p>
         <p className="small">
-          {[enquiry.email, enquiry.phone, enquiry.portal, enquiry.date].filter(Boolean).join(" · ")}
+          {[enquiry.email, enquiry.phone, enquiry.portal, formatDay(enquiry.date, lang)]
+            .filter(Boolean)
+            .join(" · ")}
         </p>
         {enquiry.note ? <p className="small">{enquiry.note}</p> : null}
         <div className="landlord-actions">
-          <label>
-            {t("enquiry.status")}
+          <FormField label={t("enquiry.status")}>
             <select
               aria-label={t("enquiry.statusFor", { name: enquiry.name })}
               value={enquiry.status}
@@ -236,7 +239,7 @@ export function EnquiriesPanel({
                 </option>
               ))}
             </select>
-          </label>
+          </FormField>
           {enquiry.unitId === unit.id ? (
             <button
               type="button"
@@ -256,73 +259,74 @@ export function EnquiriesPanel({
   }
 
   return (
-    <section className="panel" aria-labelledby={uid + "enquiries"}>
+    <section className="panel landlord-section" aria-labelledby={uid + "enquiries"}>
       <h2 id={uid + "enquiries"}>{t("enquiry.title")}</h2>
-      <p className="small muted">{t("enquiry.privacy")}</p>
+      <p className="field-hint landlord-note" role="note">
+        {t("enquiry.privacy")}
+      </p>
 
-      <h3>{t("enquiry.list")}</h3>
-      {own.length === 0 ? (
-        <p>{t("enquiry.none")}</p>
-      ) : (
-        <ul className="enquiry-list">{own.map((e) => enquiryRow(e))}</ul>
-      )}
-
+      <div className="landlord-card">
+        <h3>{t("enquiry.list")}</h3>
+        {own.length === 0 ? (
+          <p className="landlord-empty">{t("enquiry.none")}</p>
+        ) : (
+          <ul className="landlord-list">{own.map((e) => enquiryRow(e))}</ul>
+        )}
+      </div>
       {unit.type === "apartment" && rooms.length > 0 ? (
-        <>
+        <div className="landlord-card">
           <h3>{t("enquiry.roomList")}</h3>
           {roomEnquiries.length === 0 ? (
-            <p>{t("enquiry.noRoomEnquiries")}</p>
+            <p className="landlord-empty">{t("enquiry.noRoomEnquiries")}</p>
           ) : (
-            <ul className="enquiry-list">
+            <ul className="landlord-list">
               {roomEnquiries.map((enquiry) => enquiryRow(enquiry, unitName(enquiry.unitId)))}
             </ul>
           )}
-        </>
+        </div>
       ) : null}
 
-      <form onSubmit={(event) => void saveEnquiry(event)} noValidate>
+      <form
+        className="landlord-card landlord-form"
+        onSubmit={(event) => void saveEnquiry(event)}
+        noValidate
+      >
         <h3>{editingId ? t("enquiry.editTitle") : t("enquiry.add")}</h3>
-        <div className="landlord-grid">
-          <label>
-            {t("enquiry.name")}
+        <div className="field-grid">
+          <FormField label={t("enquiry.name")}>
             <input
               value={draft.name}
               onChange={(e) => setDraft({ ...draft, name: e.target.value })}
             />
-          </label>
-          <label>
-            {t("enquiry.email")}
+          </FormField>
+          <FormField label={t("enquiry.email")}>
             <input
               type="email"
               value={draft.email}
               onChange={(e) => setDraft({ ...draft, email: e.target.value })}
             />
-          </label>
-          <label>
-            {t("enquiry.phone")}
+          </FormField>
+          <FormField label={t("enquiry.phone")}>
             <input
               type="tel"
               value={draft.phone}
               onChange={(e) => setDraft({ ...draft, phone: e.target.value })}
             />
-          </label>
-          <label>
-            {t("enquiry.portal")}
+          </FormField>
+          <FormField label={t("enquiry.portal")}>
             <input
               value={draft.portal}
               onChange={(e) => setDraft({ ...draft, portal: e.target.value })}
             />
-          </label>
-          <label>
-            {t("enquiry.date")}
+          </FormField>
+          <FormField label={t("enquiry.date")}>
             <input
               type="date"
               value={draft.date}
               onChange={(e) => setDraft({ ...draft, date: e.target.value })}
             />
-          </label>
-          <label>
-            {t("enquiry.status")}
+          </FormField>
+          <FormField label={t("enquiry.status")}>
             <select
               value={draft.status}
               onChange={(e) => setDraft({ ...draft, status: e.target.value as EnquiryStatus })}
@@ -333,16 +337,15 @@ export function EnquiriesPanel({
                 </option>
               ))}
             </select>
-          </label>
+          </FormField>
         </div>
-        <label>
-          {t("enquiry.note")}
+        <FormField className="field-full" label={t("enquiry.note")}>
           <textarea
             value={draft.note}
             onChange={(e) => setDraft({ ...draft, note: e.target.value })}
-            rows={2}
+            rows={3}
           />
-        </label>
+        </FormField>
         <div className="landlord-actions">
           <button type="submit" className="btn btn-primary">
             {editingId ? t("enquiry.saveEdit") : t("enquiry.save")}
@@ -362,69 +365,75 @@ export function EnquiriesPanel({
         </div>
       </form>
 
-      <h3>{t("viewing.title")}</h3>
-      {viewings.length === 0 ? (
-        <p>{t("viewing.none")}</p>
-      ) : (
-        <ul className="enquiry-list">
-          {viewings.map((viewing) => (
-            <li key={viewing.id}>
-              <p>
-                <strong>
-                  {viewing.date.split("-").reverse().join(".")} {viewing.time}
-                </strong>{" "}
-                ({viewing.durationMinutes} {t("viewing.minutes")})
-              </p>
-              <p className="small">
-                {viewing.enquiryIds
-                  .map((id) => data.enquiries.find((enquiry) => enquiry.id === id)?.name)
-                  .filter(Boolean)
-                  .join(", ") || t("viewing.noAttendees")}
-              </p>
-              <div className="landlord-actions">
-                <button type="button" className="btn" onClick={() => void copyInvitation(viewing)}>
-                  {t("viewing.copyInvite")}
-                </button>
-                <button type="button" className="btn" onClick={() => downloadViewing(viewing)}>
-                  {t("viewing.downloadIcs")}
-                </button>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    setEditingViewing(viewing.id);
-                    setViewDate(viewing.date);
-                    setViewTime(viewing.time);
-                    setDuration(String(viewing.durationMinutes));
-                    setPicked(viewing.enquiryIds);
-                  }}
-                >
-                  {t("viewing.edit")}
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
-      {overlap ? (
-        <p role="status" className="alert">
-          {overlap}
-        </p>
-      ) : null}
-
-      <form onSubmit={(event) => void saveViewing(event)} noValidate>
+      <div className="landlord-card">
+        <h3>{t("viewing.title")}</h3>
+        {viewings.length === 0 ? (
+          <p className="landlord-empty">{t("viewing.none")}</p>
+        ) : (
+          <ul className="landlord-list">
+            {viewings.map((viewing) => (
+              <li key={viewing.id}>
+                <p>
+                  <strong>
+                    {formatDay(viewing.date, lang)} {viewing.time}
+                  </strong>{" "}
+                  ({viewing.durationMinutes} {t("viewing.minutes")})
+                </p>
+                <p className="small">
+                  {viewing.enquiryIds
+                    .map((id) => data.enquiries.find((enquiry) => enquiry.id === id)?.name)
+                    .filter(Boolean)
+                    .join(", ") || t("viewing.noAttendees")}
+                </p>
+                <div className="landlord-actions">
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => void copyInvitation(viewing)}
+                  >
+                    {t("viewing.copyInvite")}
+                  </button>
+                  <button type="button" className="btn" onClick={() => downloadViewing(viewing)}>
+                    {t("viewing.downloadIcs")}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn"
+                    onClick={() => {
+                      setEditingViewing(viewing.id);
+                      setViewDate(viewing.date);
+                      setViewTime(viewing.time);
+                      setDuration(String(viewing.durationMinutes));
+                      setPicked(viewing.enquiryIds);
+                    }}
+                  >
+                    {t("viewing.edit")}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {overlap ? (
+          <p role="status" className="unit-warning">
+            {overlap}
+          </p>
+        ) : null}
+      </div>
+      <form
+        className="landlord-card landlord-form"
+        onSubmit={(event) => void saveViewing(event)}
+        noValidate
+      >
         <h3>{editingViewing ? t("viewing.editTitle") : t("viewing.add")}</h3>
-        <div className="landlord-grid">
-          <label>
-            {t("viewing.date")}
+        <div className="field-grid">
+          <FormField label={t("viewing.date")}>
             <input type="date" value={viewDate} onChange={(e) => setViewDate(e.target.value)} />
-          </label>
-          <label>
-            {t("viewing.time")}
+          </FormField>
+          <FormField label={t("viewing.time")}>
             <input type="time" value={viewTime} onChange={(e) => setViewTime(e.target.value)} />
-          </label>
-          <label>
-            {t("viewing.duration")}
+          </FormField>
+          <FormField className="field-short" label={t("viewing.duration")}>
             <input
               type="number"
               min={5}
@@ -432,13 +441,13 @@ export function EnquiriesPanel({
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
             />
-          </label>
+          </FormField>
         </div>
-        <fieldset>
+        <fieldset className="landlord-choices">
           <legend>{t("viewing.attendees")}</legend>
-          {own.length === 0 ? <p className="small">{t("enquiry.none")}</p> : null}
+          {own.length === 0 ? <p className="landlord-empty">{t("enquiry.none")}</p> : null}
           {own.map((enquiry) => (
-            <label key={enquiry.id} className="row">
+            <label key={enquiry.id} className="landlord-check">
               <input
                 type="checkbox"
                 checked={picked.includes(enquiry.id)}
@@ -454,13 +463,15 @@ export function EnquiriesPanel({
             </label>
           ))}
         </fieldset>
-        <button type="submit" className="btn btn-primary">
-          {t("viewing.save")}
-        </button>
+        <div className="landlord-actions">
+          <button type="submit" className="btn btn-primary">
+            {t("viewing.save")}
+          </button>
+        </div>
       </form>
 
       {error ? (
-        <p role="alert" className="alert">
+        <p role="alert" className="landlord-error">
           {error}
         </p>
       ) : null}

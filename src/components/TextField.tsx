@@ -1,6 +1,7 @@
 import type { HTMLInputAutoCompleteAttribute, HTMLInputTypeAttribute } from "react";
 import { useI18n } from "../i18n/useI18n";
 import { fieldId } from "./fieldId";
+import { FormField } from "./FormField";
 
 interface Props {
   name: string;
@@ -35,8 +36,7 @@ export function TextField({
   const errorId = `${id}-error`;
   const describedBy = [hint ? hintId : "", error ? errorId : ""].filter(Boolean).join(" ");
   return (
-    <div className={error ? "field field-invalid" : "field"}>
-      <label htmlFor={id}>{label}</label>
+    <FormField label={label} htmlFor={id} invalid={Boolean(error)}>
       {hint ? (
         <p id={hintId} className="field-hint">
           {hint}
@@ -60,6 +60,6 @@ export function TextField({
         onChange={(event) => onChange(event.target.value)}
         onBlur={onBlur}
       />
-    </div>
+    </FormField>
   );
 }

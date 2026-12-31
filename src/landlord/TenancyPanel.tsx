@@ -1,8 +1,10 @@
+import { formatDay } from "../lib/dates";
 import { useState } from "react";
 import { useI18n } from "../i18n/useI18n";
 import type { LandlordRepository } from "./db";
 import { monthlyTotalCents } from "./occupancy";
 import { newId, type DepositKind, type LandlordData, type Tenancy, type Unit } from "./schema";
+import { FormField } from "../components/FormField";
 
 function euros(cents: number | null): string {
   if (cents === null) return "";
@@ -129,91 +131,97 @@ export function TenancyPanel({
   const drafts = tenancies.filter((item) => item.status === "draft");
 
   return (
-    <section className="landlord-card" aria-labelledby={"tenancies-" + unit.id}>
+    <section className="panel landlord-section" aria-labelledby={"tenancies-" + unit.id}>
       <h3 id={"tenancies-" + unit.id}>{text("Tenancies", "Mietverhältnisse")}</h3>
-      {chosen.length > 0 ? (
-        <label>
-          {text("Create from a chosen application", "Aus einer ausgewählten Bewerbung anlegen")}
-          <select
-            defaultValue=""
-            onChange={(event) => {
-              if (event.target.value) startFromApplication(event.target.value);
-            }}
-          >
-            <option value="">{text("Choose", "Auswählen")}</option>
-            {chosen.map((app) => (
-              <option key={app.id} value={app.id}>
-                {(app.answers.firstName + " " + app.answers.lastName).trim()}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-      <label>
-        {text("Existing tenant", "Bestehender Mieter")}
-        <input value={existingName} onChange={(event) => setExistingName(event.target.value)} />
-      </label>
-      <button type="button" className="btn" onClick={startExisting}>
-        {text("Create tenancy draft", "Mietvertragsentwurf anlegen")}
-      </button>
-
+      <div className="landlord-card">
+        <h4>{text("New tenancy", "Neues Mietverhältnis")}</h4>
+        <div className="field-grid">
+          {chosen.length > 0 ? (
+            <FormField
+              label={text(
+                "Create from a chosen application",
+                "Aus einer ausgewählten Bewerbung anlegen",
+              )}
+            >
+              <select
+                defaultValue=""
+                onChange={(event) => {
+                  if (event.target.value) startFromApplication(event.target.value);
+                }}
+              >
+                <option value="">{text("Choose", "Auswählen")}</option>
+                {chosen.map((app) => (
+                  <option key={app.id} value={app.id}>
+                    {(app.answers.firstName + " " + app.answers.lastName).trim()}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+          ) : null}
+          <FormField label={text("Existing tenant", "Bestehender Mieter")}>
+            <input value={existingName} onChange={(event) => setExistingName(event.target.value)} />
+          </FormField>
+        </div>
+        <div className="landlord-actions">
+          <button type="button" className="btn btn-primary" onClick={startExisting}>
+            {text("Create tenancy draft", "Mietvertragsentwurf anlegen")}
+          </button>
+        </div>
+      </div>
       {draft ? (
         <form
-          className="stack"
+          className="landlord-card landlord-form"
           onSubmit={(event) => {
             event.preventDefault();
             void save(draft);
           }}
         >
-          <label>
-            {text("Tenant", "Mieter")}
-            <input
-              value={draft.tenantName}
-              onChange={(event) => setDraft({ ...draft, tenantName: event.target.value })}
-            />
-          </label>
-          <label>
-            {text("Start date", "Beginn")}
-            <input
-              type="date"
-              value={draft.startDate}
-              onChange={(event) => setDraft({ ...draft, startDate: event.target.value })}
-            />
-          </label>
-          <label>
-            {text("End date (optional)", "Ende (optional)")}
-            <input
-              type="date"
-              value={draft.endDate}
-              onChange={(event) => setDraft({ ...draft, endDate: event.target.value })}
-            />
-          </label>
-          <label>
-            {text("Rent", "Kaltmiete")}
-            <input
-              value={euros(draft.rentCents)}
-              onChange={(event) =>
-                setDraft({ ...draft, rentCents: parseEuros(event.target.value) })
-              }
-            />
-          </label>
-          <label>
-            {text("Nebenkosten", "Nebenkosten")}
-            <input
-              value={euros(draft.nebenkostenCents)}
-              onChange={(event) =>
-                setDraft({ ...draft, nebenkostenCents: parseEuros(event.target.value) })
-              }
-            />
-          </label>
+          <div className="field-grid">
+            <FormField label={text("Tenant", "Mieter")}>
+              <input
+                value={draft.tenantName}
+                onChange={(event) => setDraft({ ...draft, tenantName: event.target.value })}
+              />
+            </FormField>
+            <FormField label={text("Start date", "Beginn")}>
+              <input
+                type="date"
+                value={draft.startDate}
+                onChange={(event) => setDraft({ ...draft, startDate: event.target.value })}
+              />
+            </FormField>
+            <FormField label={text("End date (optional)", "Ende (optional)")}>
+              <input
+                type="date"
+                value={draft.endDate}
+                onChange={(event) => setDraft({ ...draft, endDate: event.target.value })}
+              />
+            </FormField>
+            <FormField className="field-short" label={text("Rent", "Kaltmiete")}>
+              <input
+                value={euros(draft.rentCents)}
+                onChange={(event) =>
+                  setDraft({ ...draft, rentCents: parseEuros(event.target.value) })
+                }
+              />
+            </FormField>
+            <FormField className="field-short" label={text("Nebenkosten", "Nebenkosten")}>
+              <input
+                value={euros(draft.nebenkostenCents)}
+                onChange={(event) =>
+                  setDraft({ ...draft, nebenkostenCents: parseEuros(event.target.value) })
+                }
+              />
+            </FormField>
+          </div>
           <p>
             {text("Monthly total", "Monatssumme")}:{" "}
             {euros(monthlyTotalCents(draft.rentCents, draft.nebenkostenCents))}
           </p>
-          <fieldset>
+          <fieldset className="landlord-choices">
             <legend>{text("Deposit", "Kaution")}</legend>
             {(["none", "fixed", "agreed"] as DepositKind[]).map((kind) => (
-              <label key={kind}>
+              <label key={kind} className="landlord-check">
                 <input
                   type="radio"
                   name={"deposit-" + draft.id}
@@ -228,69 +236,66 @@ export function TenancyPanel({
               </label>
             ))}
           </fieldset>
-          {draft.depositKind === "fixed" ? (
-            <label>
-              {text("Deposit amount", "Kautionsbetrag")}
+          <div className="field-grid">
+            {draft.depositKind === "fixed" ? (
+              <FormField className="field-short" label={text("Deposit amount", "Kautionsbetrag")}>
+                <input
+                  value={euros(draft.depositCents)}
+                  onChange={(event) =>
+                    setDraft({ ...draft, depositCents: parseEuros(event.target.value) })
+                  }
+                />
+              </FormField>
+            ) : null}
+            <FormField label={text("Occupants", "Bewohner")}>
               <input
-                value={euros(draft.depositCents)}
+                type="number"
+                min={1}
+                value={draft.occupants}
                 onChange={(event) =>
-                  setDraft({ ...draft, depositCents: parseEuros(event.target.value) })
+                  setDraft({ ...draft, occupants: Number(event.target.value) || 1 })
                 }
               />
-            </label>
-          ) : null}
-          <label>
-            {text("Occupants", "Bewohner")}
-            <input
-              type="number"
-              min={1}
-              value={draft.occupants}
-              onChange={(event) =>
-                setDraft({ ...draft, occupants: Number(event.target.value) || 1 })
-              }
-            />
-          </label>
-          <label>
-            {text("Initial condition", "Anfangszustand")}
-            <input
-              value={draft.initialCondition}
-              onChange={(event) => setDraft({ ...draft, initialCondition: event.target.value })}
-            />
-          </label>
-          <label>
-            {text("Handover time", "Übergabezeit")}
-            <input
-              value={draft.handoverTime}
-              onChange={(event) => setDraft({ ...draft, handoverTime: event.target.value })}
-            />
-          </label>
-          <label>
-            {text("Return time", "Rückgabezeit")}
-            <input
-              value={draft.returnTime}
-              onChange={(event) => setDraft({ ...draft, returnTime: event.target.value })}
-            />
-          </label>
-          <label>
-            {text("Payment due day", "Fälligkeitstag")}
-            <input
-              type="number"
-              min={1}
-              max={31}
-              value={draft.paymentDueDay}
-              onChange={(event) =>
-                setDraft({ ...draft, paymentDueDay: Number(event.target.value) || 3 })
-              }
-            />
-          </label>
-          <label>
-            {text("Included Nebenkosten items", "Enthaltene Nebenkosten")}
-            <input
-              value={draft.includedNebenkosten}
-              onChange={(event) => setDraft({ ...draft, includedNebenkosten: event.target.value })}
-            />
-          </label>
-          <label>
+            </FormField>
+            <FormField label={text("Initial condition", "Anfangszustand")}>
+              <input
+                value={draft.initialCondition}
+                onChange={(event) => setDraft({ ...draft, initialCondition: event.target.value })}
+              />
+            </FormField>
+            <FormField className="field-short" label={text("Handover time", "Übergabezeit")}>
+              <input
+                value={draft.handoverTime}
+                onChange={(event) => setDraft({ ...draft, handoverTime: event.target.value })}
+              />
+            </FormField>
+            <FormField className="field-short" label={text("Return time", "Rückgabezeit")}>
+              <input
+                value={draft.returnTime}
+                onChange={(event) => setDraft({ ...draft, returnTime: event.target.value })}
+              />
+            </FormField>
+            <FormField label={text("Payment due day", "Fälligkeitstag")}>
+              <input
+                type="number"
+                min={1}
+                max={31}
+                value={draft.paymentDueDay}
+                onChange={(event) =>
+                  setDraft({ ...draft, paymentDueDay: Number(event.target.value) || 3 })
+                }
+              />
+            </FormField>
+            <FormField label={text("Included Nebenkosten items", "Enthaltene Nebenkosten")}>
+              <input
+                value={draft.includedNebenkosten}
+                onChange={(event) =>
+                  setDraft({ ...draft, includedNebenkosten: event.target.value })
+                }
+              />
+            </FormField>
+          </div>
+          <label className="landlord-check">
             <input
               type="checkbox"
               checked={draft.parkingIncluded}
@@ -298,9 +303,11 @@ export function TenancyPanel({
             />
             {text("Parking included", "Stellplatz enthalten")}
           </label>
-          <button type="submit" className="btn btn-primary">
-            {text("Save draft", "Entwurf speichern")}
-          </button>
+          <div className="landlord-actions">
+            <button type="submit" className="btn btn-primary">
+              {text("Save draft", "Entwurf speichern")}
+            </button>
+          </div>
         </form>
       ) : null}
 
@@ -310,6 +317,11 @@ export function TenancyPanel({
         </p>
       ) : null}
 
+      {tenancies.length === 0 ? (
+        <p className="landlord-empty">
+          {text("No tenancies yet.", "Noch keine Mietverhältnisse.")}
+        </p>
+      ) : null}
       <TenancyList
         title={text("Drafts", "Entwürfe")}
         items={drafts}
@@ -353,15 +365,16 @@ function TenancyList({
   onEnd: (id: string, endDate: string) => void;
   text: (en: string, german: string) => string;
 }) {
+  const { lang } = useI18n();
   if (items.length === 0) return null;
   return (
-    <div>
+    <div className="landlord-card">
       <h4>{title}</h4>
-      <ul>
+      <ul className="landlord-list landlord-tenancies">
         {items.map((item) => (
           <li key={item.id}>
-            {item.tenantName}, {item.startDate} {text("to", "bis")}{" "}
-            {item.endDate || text("open", "offen")}
+            {item.tenantName}, {formatDay(item.startDate, lang)} {text("to", "bis")}{" "}
+            {item.endDate ? formatDay(item.endDate, lang) : text("open", "offen")}
             {item.listingReview
               ? " · " + text("Check the published listing", "Veröffentlichtes Inserat prüfen")
               : ""}{" "}
@@ -373,8 +386,7 @@ function TenancyList({
                 {text("Finalise", "Abschließen")}
               </button>
             ) : (
-              <label>
-                {text("End date", "Ende")}
+              <FormField label={text("End date", "Ende")}>
                 <input
                   type="date"
                   defaultValue={item.endDate}
@@ -382,7 +394,7 @@ function TenancyList({
                     if (event.target.value !== item.endDate) onEnd(item.id, event.target.value);
                   }}
                 />
-              </label>
+              </FormField>
             )}
           </li>
         ))}

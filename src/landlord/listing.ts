@@ -1,3 +1,4 @@
+import { formatDay } from "../lib/dates";
 import templates from "../data/listing-templates.json";
 import { listingPhotosForOwner } from "./schema";
 import type {
@@ -47,9 +48,7 @@ function money(cents: number | null, lang: ListingLang, onRequest: string): stri
 }
 
 function day(value: string, lang: ListingLang): string {
-  if (!value) return "";
-  const [y, m, d] = value.split("-");
-  return lang === "de" ? `${d}.${m}.${y}` : `${d}/${m}/${y}`;
+  return formatDay(value, lang);
 }
 
 export function energyProblems(energy: EnergyCertificate, today: string): ListingWarning[] {

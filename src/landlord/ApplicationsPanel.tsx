@@ -98,16 +98,18 @@ export function ApplicationsPanel({
   }
 
   return (
-    <section className="panel" aria-labelledby="unit-applications">
+    <section className="panel landlord-section" aria-labelledby="unit-applications">
       <h2 id="unit-applications">{t("unitApp.title")}</h2>
-      <p className="small muted">{t("unitApp.privacy")}</p>
-      <p>
+      <p className="field-hint landlord-note" role="note">
+        {t("unitApp.privacy")}
+      </p>
+      <div className="landlord-actions">
         <a className="btn btn-primary" href={applicationHref(unit.id)}>
           {draft ? t("unitApp.continue") : t("unitApp.open")}
         </a>
-      </p>
+      </div>
       {offerCopy ? (
-        <div className="stack">
+        <div className="landlord-card">
           <p>{t("unitApp.copyOffer")}</p>
           <button type="button" className="btn" onClick={() => void copyStandalone()}>
             {t("unitApp.copy")}
@@ -115,7 +117,7 @@ export function ApplicationsPanel({
         </div>
       ) : null}
       {confirmRemoveStandalone ? (
-        <div className="stack">
+        <div className="landlord-card">
           <p>{t("unitApp.copied")}</p>
           <button type="button" className="btn" onClick={removeStandalone}>
             {t("unitApp.removeStandalone")}
@@ -123,9 +125,9 @@ export function ApplicationsPanel({
         </div>
       ) : null}
       {apps.length === 0 ? (
-        <p>{t("unitApp.none")}</p>
+        <p className="landlord-empty">{t("unitApp.none")}</p>
       ) : (
-        <ul>
+        <ul className="landlord-list">
           {apps.map((app) => (
             <li key={app.id}>
               <strong>
@@ -147,12 +149,12 @@ export function ApplicationsPanel({
         </ul>
       )}
       {warning ? (
-        <p role="status" className="alert">
+        <p role="status" className="unit-warning">
           {warning}
         </p>
       ) : null}
       {error ? (
-        <p role="alert" className="alert">
+        <p role="alert" className="landlord-error">
           {error}
         </p>
       ) : null}

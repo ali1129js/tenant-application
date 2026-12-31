@@ -1,3 +1,4 @@
+import { formatDay } from "../lib/dates";
 import { useId, useRef, useState, type FormEvent, type MouseEvent } from "react";
 import { useI18n } from "../i18n/useI18n";
 import type { LandlordRepository } from "./db";
@@ -18,6 +19,7 @@ import {
   type Property,
   type Unit,
 } from "./schema";
+import { FormField } from "../components/FormField";
 
 const ENERGY_TYPE_KEY: Record<string, string> = {
   "": "energy.type.none",
@@ -94,8 +96,7 @@ export function EnergyPanel({
     <section className="panel landlord-form" aria-labelledby={uid}>
       <h2 id={uid}>{t("energy.title")}</h2>
       <div className="field-grid">
-        <div className="field">
-          <label htmlFor={uid + "type"}>{t("energy.type")}</label>
+        <FormField label={t("energy.type")} htmlFor={uid + "type"}>
           <select
             id={uid + "type"}
             value={draft.type}
@@ -109,50 +110,45 @@ export function EnergyPanel({
               </option>
             ))}
           </select>
-        </div>
-        <div className="field">
-          <label htmlFor={uid + "value"}>{t("energy.value")}</label>
+        </FormField>
+        <FormField label={t("energy.value")} htmlFor={uid + "value"}>
           <input
             id={uid + "value"}
             inputMode="decimal"
             value={value}
             onChange={(e) => setValue(e.target.value)}
           />
-        </div>
-        <div className="field">
-          <label htmlFor={uid + "heating"}>{t("energy.heating")}</label>
+        </FormField>
+        <FormField label={t("energy.heating")} htmlFor={uid + "heating"}>
           <input
             id={uid + "heating"}
             value={draft.heatingSource}
             onChange={(e) => setDraft({ ...draft, heatingSource: e.target.value })}
           />
-        </div>
-        <div className="field">
-          <label htmlFor={uid + "year"}>{t("energy.year")}</label>
+        </FormField>
+        <FormField label={t("energy.year")} htmlFor={uid + "year"}>
           <input
             id={uid + "year"}
             inputMode="numeric"
             value={year}
             onChange={(e) => setYear(e.target.value)}
           />
-        </div>
-        <div className="field">
-          <label htmlFor={uid + "class"}>{t("energy.class")}</label>
+        </FormField>
+        <FormField label={t("energy.class")} htmlFor={uid + "class"}>
           <input
             id={uid + "class"}
             value={draft.efficiencyClass}
             onChange={(e) => setDraft({ ...draft, efficiencyClass: e.target.value })}
           />
-        </div>
-        <div className="field">
-          <label htmlFor={uid + "expiry"}>{t("energy.expiry")}</label>
+        </FormField>
+        <FormField label={t("energy.expiry")} htmlFor={uid + "expiry"}>
           <input
             id={uid + "expiry"}
             type="date"
             value={draft.expiryDate}
             onChange={(e) => setDraft({ ...draft, expiryDate: e.target.value })}
           />
-        </div>
+        </FormField>
       </div>
       <button type="button" className="btn btn-primary" onClick={(e) => void submit(e)}>
         {t("energy.save")}
@@ -259,13 +255,12 @@ export function ListingPanel({
   }
 
   return (
-    <section className="panel listing-panel" aria-labelledby={uid}>
+    <section className="panel landlord-section listing-panel" aria-labelledby={uid}>
       <h2 id={uid}>{t("listing.title")}</h2>
-      <p className="field-hint">{t("listing.localOnly")}</p>
+      <p className="field-hint landlord-note">{t("listing.localOnly")}</p>
 
       <div className="field-grid">
-        <div className="field">
-          <label htmlFor={uid + "portal"}>{t("listing.portal")}</label>
+        <FormField label={t("listing.portal")} htmlFor={uid + "portal"}>
           <select
             id={uid + "portal"}
             value={portal}
@@ -277,9 +272,8 @@ export function ListingPanel({
               </option>
             ))}
           </select>
-        </div>
-        <div className="field">
-          <label htmlFor={uid + "lang"}>{t("listing.language")}</label>
+        </FormField>
+        <FormField label={t("listing.language")} htmlFor={uid + "lang"}>
           <select
             id={uid + "lang"}
             value={listingLang}
@@ -288,7 +282,7 @@ export function ListingPanel({
             <option value="de">Deutsch</option>
             <option value="en">English</option>
           </select>
-        </div>
+        </FormField>
       </div>
       <label className="landlord-check">
         <input
@@ -305,7 +299,7 @@ export function ListingPanel({
         </p>
       ))}
 
-      <table className="listing-fields">
+      <table className="landlord-table listing-fields">
         <tbody>
           {listing.fields.map((f) => (
             <tr key={f.key}>
@@ -326,82 +320,83 @@ export function ListingPanel({
         </tbody>
       </table>
 
-      <div className="field">
-        <label htmlFor={uid + "text"}>{t("listing.fullText")}</label>
-        <textarea id={uid + "text"} ref={textRef} readOnly rows={12} value={listing.text} />
-      </div>
-      <button type="button" className="btn btn-primary" onClick={() => void copy(listing.text)}>
-        {t("listing.copyAll")}
-      </button>
-
-      <h3>{t("listing.photos")}</h3>
-      {listing.photos.length === 0 ? (
-        <p className="muted">{t("listing.noPhotos")}</p>
-      ) : (
-        <ol className="listing-photos">
-          {listing.photos.map((photo) => (
-            <li key={photo.id}>
-              {photo.name}{" "}
-              <button type="button" className="btn" onClick={() => void downloadPhoto(photo)}>
-                {t("listing.downloadPhoto")}
-              </button>
-            </li>
-          ))}
-        </ol>
-      )}
-      {photoError ? (
-        <p className="landlord-error" role="alert">
-          {photoError}
-        </p>
-      ) : null}
-
-      <h3>{t("listing.postings")}</h3>
-      {unit.listingPostings.length > 0 ? (
-        <ul>
-          {unit.listingPostings.map((p) => (
-            <li key={p.id}>
-              {p.portal}
-              {p.postedAt ? ` · ${p.postedAt}` : ""}
-              {p.link ? ` · ${p.link}` : ""}
-              {postingNeedsUpdate(unit, p) ? (
-                <strong className="listing-warning"> {t("listing.needsUpdate")}</strong>
-              ) : null}{" "}
-              <button type="button" className="btn" onClick={() => void removePosting(p.id)}>
-                {t("listing.removePosting")}
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="muted">{t("listing.noPostings")}</p>
-      )}
-      <div className="field-grid">
-        <div className="field">
-          <label htmlFor={uid + "pname"}>{t("listing.postingPortal")}</label>
-          <input
-            id={uid + "pname"}
-            value={portalName}
-            onChange={(e) => setPortalName(e.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor={uid + "plink"}>{t("listing.postingLink")}</label>
-          <input id={uid + "plink"} value={link} onChange={(e) => setLink(e.target.value)} />
-        </div>
-        <div className="field">
-          <label htmlFor={uid + "pdate"}>{t("listing.postingDate")}</label>
-          <input
-            id={uid + "pdate"}
-            type="date"
-            value={postedAt}
-            onChange={(e) => setPostedAt(e.target.value)}
-          />
-        </div>
-        <button type="button" className="btn" onClick={(e) => void addPosting(e)}>
-          {t("listing.addPosting")}
+      <div className="landlord-card">
+        <FormField label={t("listing.fullText")} htmlFor={uid + "text"}>
+          <textarea id={uid + "text"} ref={textRef} readOnly rows={12} value={listing.text} />
+        </FormField>
+        <button type="button" className="btn btn-primary" onClick={() => void copy(listing.text)}>
+          {t("listing.copyAll")}
         </button>
       </div>
-
+      <div className="landlord-card">
+        <h3>{t("listing.photos")}</h3>
+        {listing.photos.length === 0 ? (
+          <p className="landlord-empty">{t("listing.noPhotos")}</p>
+        ) : (
+          <ol className="landlord-list listing-photos">
+            {listing.photos.map((photo) => (
+              <li key={photo.id}>
+                {photo.name}{" "}
+                <button type="button" className="btn" onClick={() => void downloadPhoto(photo)}>
+                  {t("listing.downloadPhoto")}
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+        {photoError ? (
+          <p className="landlord-error" role="alert">
+            {photoError}
+          </p>
+        ) : null}
+      </div>
+      <div className="landlord-card">
+        <h3>{t("listing.postings")}</h3>
+        {unit.listingPostings.length > 0 ? (
+          <ul className="landlord-list">
+            {unit.listingPostings.map((p) => (
+              <li key={p.id}>
+                {p.portal}
+                {p.postedAt ? ` · ${formatDay(p.postedAt, lang)}` : ""}
+                {p.link ? ` · ${p.link}` : ""}
+                {postingNeedsUpdate(unit, p) ? (
+                  <strong className="listing-warning"> {t("listing.needsUpdate")}</strong>
+                ) : null}{" "}
+                <button type="button" className="btn" onClick={() => void removePosting(p.id)}>
+                  {t("listing.removePosting")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="landlord-empty">{t("listing.noPostings")}</p>
+        )}
+        <div className="field-grid">
+          <FormField label={t("listing.postingPortal")} htmlFor={uid + "pname"}>
+            <input
+              id={uid + "pname"}
+              value={portalName}
+              onChange={(e) => setPortalName(e.target.value)}
+            />
+          </FormField>
+          <FormField label={t("listing.postingLink")} htmlFor={uid + "plink"}>
+            <input id={uid + "plink"} value={link} onChange={(e) => setLink(e.target.value)} />
+          </FormField>
+          <FormField label={t("listing.postingDate")} htmlFor={uid + "pdate"}>
+            <input
+              id={uid + "pdate"}
+              type="date"
+              value={postedAt}
+              onChange={(e) => setPostedAt(e.target.value)}
+            />
+          </FormField>
+        </div>
+        <div className="landlord-actions">
+          <button type="button" className="btn btn-primary" onClick={(e) => void addPosting(e)}>
+            {t("listing.addPosting")}
+          </button>
+        </div>
+      </div>
       <p className="landlord-status" role="status" aria-live="polite">
         {status}
       </p>

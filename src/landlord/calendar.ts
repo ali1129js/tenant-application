@@ -1,3 +1,4 @@
+import { formatDay } from "../lib/dates";
 import type { Enquiry, Property, Viewing } from "./schema";
 
 /** Minutes since midnight for "HH:MM". */
@@ -119,7 +120,7 @@ export function invitationText(
   address: string,
   lang: "de" | "en",
 ): string {
-  const when = viewing.date.split("-").reverse().join(".") + ", " + viewing.time;
+  const when = formatDay(viewing.date, lang) + ", " + viewing.time;
   if (lang === "de") {
     return (
       "Guten Tag " +
@@ -139,7 +140,7 @@ export function invitationText(
     unitName +
     (address ? " (" + address + ")" : "") +
     " on " +
-    viewing.date +
+    formatDay(viewing.date, lang) +
     " at " +
     viewing.time +
     ".\n\nKind regards\nDemo Wohnen GmbH"
