@@ -194,7 +194,10 @@ export function brokenReferences(data: LandlordData): string[] {
   const brokenInv = data.inventoryItems
     .filter((i) => i.photoDocumentId !== null && !docs.has(i.photoDocumentId))
     .map((i) => i.photoDocumentId as string);
-  return [...brokenDocs, ...brokenSigned, ...brokenAtts, ...brokenInv];
+  const brokenProtoPhotos = data.handoverProtocols.flatMap((p) =>
+    p.photoDocumentIds.filter((docId) => !docs.has(docId)),
+  );
+  return [...brokenDocs, ...brokenSigned, ...brokenAtts, ...brokenInv, ...brokenProtoPhotos];
 }
 
 /**

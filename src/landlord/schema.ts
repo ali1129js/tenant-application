@@ -401,7 +401,65 @@ export const CostBillSchema = z.looseObject({
 });
 export type CostBill = z.infer<typeof CostBillSchema>;
 
-export const LANDLORD_SCHEMA_VERSION = 8;
+/** APF-26: Move-in and move-out handover protocols per tenancy. */
+export const HANDOVER_KINDS = ["move_in", "move_out"] as const;
+export type HandoverKind = (typeof HANDOVER_KINDS)[number];
+
+export const HandoverRoomConditionSchema = z.looseObject({
+  roomName: z.string().trim().min(1).max(200),
+  scope: z.enum(["private", "shared"]).default("private"),
+  condition: z.string().trim().max(500).default(""),
+  cleanliness: z.string().trim().max(200).default(""),
+  defects: z.string().trim().max(1000).default(""),
+});
+export type HandoverRoomCondition = z.infer<typeof HandoverRoomConditionSchema>;
+
+export const HandoverMeterReadingSchema = z.looseObject({
+  label: z.string().trim().min(1).max(120),
+  meterNumber: z.string().trim().max(120).default(""),
+  reading: z.string().trim().max(120).default(""),
+  unit: z.string().trim().max(40).default(""),
+});
+export type HandoverMeterReading = z.infer<typeof HandoverMeterReadingSchema>;
+
+export const HandoverKeyEntrySchema = z.looseObject({
+  label: z.string().trim().min(1).max(120),
+  count: z.number().int().min(0).max(99).default(1),
+  notes: z.string().trim().max(300).default(""),
+});
+export type HandoverKeyEntry = z.infer<typeof HandoverKeyEntrySchema>;
+
+export const HandoverInventoryEntrySchema = z.looseObject({
+  name: z.string().trim().min(1).max(200),
+  scope: z.enum(["unit", "shared"]).default("unit"),
+  quantity: z.number().int().min(0).max(999).default(1),
+  condition: z.string().trim().max(500).default(""),
+  notes: z.string().trim().max(500).default(""),
+});
+export type HandoverInventoryEntry = z.infer<typeof HandoverInventoryEntrySchema>;
+
+export const HandoverProtocolSchema = z.looseObject({
+  id,
+  tenancyId: id,
+  unitId: id,
+  kind: z.enum(HANDOVER_KINDS),
+  date: day,
+  time: z.string().trim().max(40).default(""),
+  participants: z.string().trim().max(500).default(""),
+  rooms: z.array(HandoverRoomConditionSchema).default([]),
+  meters: z.array(HandoverMeterReadingSchema).default([]),
+  keys: z.array(HandoverKeyEntrySchema).default([]),
+  inventory: z.array(HandoverInventoryEntrySchema).default([]),
+  photoDocumentIds: z.array(id).default([]),
+  notes: z.string().trim().max(5000).default(""),
+  /** Optional: only used on residential move-in for § 19 BMG when landlord is not the owner. */
+  ownerNameIfDifferent: z.string().trim().max(200).default(""),
+  /** Optional: additional moving-in resident names for § 19 BMG (one per line). */
+  additionalResidents: z.string().trim().max(1000).default(""),
+});
+export type HandoverProtocol = z.infer<typeof HandoverProtocolSchema>;
+
+export const LANDLORD_SCHEMA_VERSION = 9;
 /** APF-17 wrote version 1, without unit files. APF-21 wrote version 2, without enquiries. APF-24 wrote version 5 with tenancies. */
 const OLDEST_READABLE_VERSION = 1;
 
@@ -463,6 +521,7 @@ export const LandlordDataSchema = z
     costBills: z.array(CostBillSchema).default([]),
     propertyAttachments: z.array(PropertyAttachmentSchema).default([]),
     inventoryItems: z.array(InventoryItemSchema).default([]),
+    handoverProtocols: z.array(HandoverProtocolSchema).default([]),
   })
   .superRefine((data, ctx) => {
     const properties = new Set<string>();
@@ -496,6 +555,7 @@ export function emptyLandlordData(): LandlordData {
     costBills: [],
     propertyAttachments: [],
     inventoryItems: [],
+    handoverProtocols: [],
   };
 }
 

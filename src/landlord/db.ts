@@ -2,6 +2,7 @@ import {
   DocumentRecordSchema,
   emptyLandlordData,
   LandlordDataSchema,
+  HandoverProtocolSchema,
   InventoryItemSchema,
   LandlordProfileSchema,
   PropertyAttachmentSchema,
@@ -20,6 +21,7 @@ import type {
   DocumentOwnerType,
   DocumentRecord,
   LandlordData,
+  HandoverProtocol,
   InventoryItem,
   LandlordProfile,
   PropertyAttachment,
@@ -139,6 +141,10 @@ export interface LandlordRepository {
     tenancyId: string,
     selections: TenancyAttachmentSelection[],
   ): Promise<LandlordData>;
+  saveHandoverProtocol(protocol: HandoverProtocol): Promise<LandlordData>;
+  addHandoverPhoto(protocolId: string, record: DocumentRecord, blob: Blob): Promise<LandlordData>;
+  removeHandoverPhoto(protocolId: string, documentId: string): Promise<LandlordData>;
+  deleteHandoverProtocol(protocolId: string): Promise<LandlordData>;
 }
 
 const LISTING_KEYS = [
@@ -1332,6 +1338,186 @@ export const landlordRepository: LandlordRepository = {
         ),
       };
     });
+  },
+  saveHandoverProtocol(protocol) {
+    const parsed = HandoverProtocolSchema.parse(protocol);
+    return run((data) => {
+      if (!data.tenancies.some((t) => t.id === parsed.tenancyId)) {
+        throw new Error("Unknown tenancy");
+      }
+      const conflict = data.handoverProtocols.find(
+        (p) => p.tenancyId === parsed.tenancyId && p.kind === parsed.kind && p.id !== parsed.id,
+      );
+      if (conflict) {
+        throw new Error("A protocol of this type already exists for this tenancy");
+      }
+      const others = data.handoverProtocols.filter((p) => p.id !== parsed.id);
+      return {
+        ...data,
+        handoverProtocols: [...others, parsed],
+      };
+    });
+  },
+
+  async addHandoverPhoto(protocolId, record, blob) {
+    const safeRecord = DocumentRecordSchema.parse({
+      ...record,
+      category: "photo",
+      isListingPhoto: false,
+      isCover: false,
+    });
+    const storedBlob = await toStoredBlob(blob);
+    const db = await openDatabase();
+    try {
+      return await new Promise<LandlordData>((resolve, reject) => {
+        let result: LandlordData | undefined;
+        let failure: unknown;
+        const tx = db.transaction([STORE, BLOBS_STORE], "readwrite");
+        const store = tx.objectStore(STORE);
+        const blobStore = tx.objectStore(BLOBS_STORE);
+        const getReq = store.get(KEY);
+        getReq.onsuccess = () => {
+          try {
+            const current = readLandlordData(getReq.result as unknown);
+            const protocol = current.handoverProtocols.find((p) => p.id === protocolId);
+            if (!protocol) throw new Error("Unknown handover protocol");
+            blobStore.put(storedBlob, safeRecord.id);
+            const docs = [...current.documents.filter((d) => d.id !== safeRecord.id), safeRecord];
+            const next = LandlordDataSchema.parse({
+              ...current,
+              documents: docs,
+              handoverProtocols: current.handoverProtocols.map((p) =>
+                p.id === protocolId
+                  ? { ...p, photoDocumentIds: [...p.photoDocumentIds, safeRecord.id] }
+                  : p,
+              ),
+            });
+            result = next;
+            store.put(next, KEY);
+            markChanged(store);
+          } catch (error) {
+            failure = error;
+            tx.abort();
+          }
+        };
+        getReq.onerror = () => {
+          failure = getReq.error;
+          tx.abort();
+        };
+        tx.oncomplete = () => {
+          if (result) resolve(result);
+          else reject(new Error("IndexedDB transaction produced no data"));
+        };
+        tx.onabort = () =>
+          reject(
+            failure instanceof Error
+              ? failure
+              : (tx.error ?? new Error("IndexedDB transaction aborted")),
+          );
+      });
+    } finally {
+      db.close();
+    }
+  },
+
+  async removeHandoverPhoto(protocolId, documentId) {
+    const db = await openDatabase();
+    try {
+      return await new Promise<LandlordData>((resolve, reject) => {
+        let result: LandlordData | undefined;
+        let failure: unknown;
+        const tx = db.transaction([STORE, BLOBS_STORE], "readwrite");
+        const store = tx.objectStore(STORE);
+        const blobStore = tx.objectStore(BLOBS_STORE);
+        const getReq = store.get(KEY);
+        getReq.onsuccess = () => {
+          try {
+            const current = readLandlordData(getReq.result as unknown);
+            blobStore.delete(documentId);
+            const next = LandlordDataSchema.parse({
+              ...current,
+              documents: current.documents.filter((d) => d.id !== documentId),
+              handoverProtocols: current.handoverProtocols.map((p) =>
+                p.id === protocolId
+                  ? { ...p, photoDocumentIds: p.photoDocumentIds.filter((id) => id !== documentId) }
+                  : p,
+              ),
+            });
+            result = next;
+            store.put(next, KEY);
+            markChanged(store);
+          } catch (error) {
+            failure = error;
+            tx.abort();
+          }
+        };
+        getReq.onerror = () => {
+          failure = getReq.error;
+          tx.abort();
+        };
+        tx.oncomplete = () => {
+          if (result) resolve(result);
+          else reject(new Error("IndexedDB transaction produced no data"));
+        };
+        tx.onabort = () =>
+          reject(
+            failure instanceof Error
+              ? failure
+              : (tx.error ?? new Error("IndexedDB transaction aborted")),
+          );
+      });
+    } finally {
+      db.close();
+    }
+  },
+
+  async deleteHandoverProtocol(protocolId) {
+    const db = await openDatabase();
+    try {
+      return await new Promise<LandlordData>((resolve, reject) => {
+        let result: LandlordData | undefined;
+        let failure: unknown;
+        const tx = db.transaction([STORE, BLOBS_STORE], "readwrite");
+        const store = tx.objectStore(STORE);
+        const blobStore = tx.objectStore(BLOBS_STORE);
+        const getReq = store.get(KEY);
+        getReq.onsuccess = () => {
+          try {
+            const current = readLandlordData(getReq.result as unknown);
+            const existing = current.handoverProtocols.find((p) => p.id === protocolId);
+            const removedIds = new Set(existing?.photoDocumentIds ?? []);
+            for (const docId of removedIds) blobStore.delete(docId);
+            const next = LandlordDataSchema.parse({
+              ...current,
+              documents: current.documents.filter((d) => !removedIds.has(d.id)),
+              handoverProtocols: current.handoverProtocols.filter((p) => p.id !== protocolId),
+            });
+            result = next;
+            store.put(next, KEY);
+            markChanged(store);
+          } catch (error) {
+            failure = error;
+            tx.abort();
+          }
+        };
+        getReq.onerror = () => {
+          failure = getReq.error;
+          tx.abort();
+        };
+        tx.oncomplete = () => {
+          if (result) resolve(result);
+          else reject(new Error("IndexedDB transaction produced no data"));
+        };
+        tx.onabort = () =>
+          reject(
+            failure instanceof Error
+              ? failure
+              : (tx.error ?? new Error("IndexedDB transaction aborted")),
+          );
+      });
+    } finally {
+      db.close();
+    }
   },
 };
 
