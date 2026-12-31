@@ -234,6 +234,7 @@ export function LandlordApp({
           onOpenUnit={openUnit}
           onBack={backToList}
           documents={state.data.documents}
+          landlordData={state.data}
           repository={repository}
           onDataChange={(data) => setState({ status: "ready", data })}
         />

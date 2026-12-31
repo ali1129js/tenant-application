@@ -1,3 +1,4 @@
+import { LANDLORD_SCHEMA_VERSION } from "../landlord/schema";
 // @vitest-environment jsdom
 import "fake-indexeddb/auto";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -208,7 +209,7 @@ describe("APF-20 backup", () => {
     expect(checked.ok).toBe(true);
     if (checked.ok) {
       expect(checked.migratedFrom).toBe(1);
-      expect(checked.data.version).toBe(2);
+      expect(checked.data.version).toBe(LANDLORD_SCHEMA_VERSION);
       expect(checked.data.properties[0]?.units).toHaveLength(2);
     }
   });

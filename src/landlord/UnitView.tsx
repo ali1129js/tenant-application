@@ -1,6 +1,7 @@
 import type { LandlordRepository } from "./db";
 import { DocumentsPanel } from "./DocumentsPanel";
 import { ListingPanel } from "./ListingPanel";
+import { EnquiriesPanel } from "./EnquiriesPanel";
 import type { DocumentRecord, LandlordData } from "./schema";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useI18n } from "../i18n/useI18n";
@@ -44,6 +45,7 @@ export function UnitView({
   documents,
   repository,
   onDataChange,
+  landlordData,
 }: {
   property: Property;
   unit: Unit;
@@ -55,6 +57,7 @@ export function UnitView({
   documents?: DocumentRecord[];
   repository?: LandlordRepository;
   onDataChange?: (data: LandlordData) => void;
+  landlordData?: LandlordData;
 }) {
   const { t, lang } = useI18n();
   const uid = useId();
@@ -406,6 +409,16 @@ export function UnitView({
           </button>
         </div>
       </form>
+
+      {landlordData && repository && onDataChange ? (
+        <EnquiriesPanel
+          property={property}
+          unit={unit}
+          data={landlordData}
+          repository={repository}
+          onDataChange={onDataChange}
+        />
+      ) : null}
 
       {documents && repository && onDataChange ? (
         <ListingPanel

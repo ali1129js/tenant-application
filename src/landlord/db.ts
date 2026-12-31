@@ -11,6 +11,8 @@ import type {
   UnitInput,
   EnergyCertificate,
   ListingPosting,
+  Enquiry,
+  Viewing,
 } from "./schema";
 
 /** Separate from the tenant drafts in localStorage, which this module never touches. */
@@ -75,6 +77,10 @@ export interface LandlordRepository {
   saveEnergy(propertyId: string, energy: EnergyCertificate): Promise<LandlordData>;
   addListingPosting(unitId: string, posting: ListingPosting): Promise<LandlordData>;
   deleteListingPosting(unitId: string, postingId: string): Promise<LandlordData>;
+  saveEnquiry(enquiry: Enquiry): Promise<LandlordData>;
+  deleteEnquiry(enquiryId: string): Promise<LandlordData>;
+  saveViewing(viewing: Viewing): Promise<LandlordData>;
+  deleteViewing(viewingId: string): Promise<LandlordData>;
 }
 
 const LISTING_KEYS = [
@@ -619,6 +625,67 @@ export const landlordRepository: LandlordRepository = {
         })),
       };
     });
+  },
+
+  saveEnquiry(enquiry) {
+    return run((data) => {
+      if (!data.properties.some((p) => p.units.some((u) => u.id === enquiry.unitId))) {
+        throw new Error("Unknown unit");
+      }
+      if (!enquiry.email.trim() && !enquiry.phone.trim()) {
+        throw new Error("An email address or a phone number is required");
+      }
+      const exists = data.enquiries.some((e) => e.id === enquiry.id);
+      return {
+        ...data,
+        enquiries: exists
+          ? data.enquiries.map((e) => (e.id === enquiry.id ? enquiry : e))
+          : [...data.enquiries, enquiry],
+      };
+    });
+  },
+
+  deleteEnquiry(enquiryId) {
+    return run((data) => ({
+      ...data,
+      enquiries: data.enquiries.filter((e) => e.id !== enquiryId),
+      viewings: data.viewings.map((v) => ({
+        ...v,
+        enquiryIds: v.enquiryIds.filter((id) => id !== enquiryId),
+      })),
+    }));
+  },
+
+  saveViewing(viewing) {
+    return run((data) => {
+      if (!data.properties.some((p) => p.units.some((u) => u.id === viewing.unitId))) {
+        throw new Error("Unknown unit");
+      }
+      const ids = new Set(
+        data.enquiries.filter((e) => e.unitId === viewing.unitId).map((e) => e.id),
+      );
+      if (viewing.enquiryIds.some((id) => !ids.has(id))) {
+        throw new Error("A viewing can only include enquiries for the same unit");
+      }
+      const linked = new Set(viewing.enquiryIds);
+      const exists = data.viewings.some((v) => v.id === viewing.id);
+      return {
+        ...data,
+        viewings: exists
+          ? data.viewings.map((v) => (v.id === viewing.id ? viewing : v))
+          : [...data.viewings, viewing],
+        enquiries: data.enquiries.map((e) =>
+          linked.has(e.id) && e.status === "new" ? { ...e, status: "viewingScheduled" } : e,
+        ),
+      };
+    });
+  },
+
+  deleteViewing(viewingId) {
+    return run((data) => ({
+      ...data,
+      viewings: data.viewings.filter((v) => v.id !== viewingId),
+    }));
   },
 
   deleteListingPosting(unitId, postingId) {

@@ -1,3 +1,4 @@
+import { LANDLORD_SCHEMA_VERSION } from "../landlord/schema";
 import { IDBFactory, IDBObjectStore as FakeObjectStore } from "fake-indexeddb";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -146,7 +147,7 @@ describe("landlord area (APF-17)", () => {
     expect(lower).not.toHaveTextContent("Upper room");
 
     const data = await landlordRepository.load();
-    expect(data.version).toBe(2);
+    expect(data.version).toBe(LANDLORD_SCHEMA_VERSION);
     const units = data.properties[0]!.units;
     expect(units.find((u) => u.name === "Upper room 1")?.parentId).toBe(
       units.find((u) => u.name === "Upper flat")?.id,

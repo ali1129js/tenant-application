@@ -137,8 +137,38 @@ export const PropertySchema = PropertyFieldsSchema.extend({
 export type Property = z.infer<typeof PropertySchema>;
 export type PropertyFields = z.input<typeof PropertyFieldsSchema>;
 
-export const LANDLORD_SCHEMA_VERSION = 2;
-/** APF-17 wrote version 1, without unit files. */
+export const ENQUIRY_STATUSES = ["new", "viewingScheduled", "viewed", "closed"] as const;
+export type EnquiryStatus = (typeof ENQUIRY_STATUSES)[number];
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** APF-22: an enquiry about one unit. Only contact details needed to answer it. */
+export const EnquirySchema = z.looseObject({
+  id,
+  unitId: id,
+  name: z.string().trim().min(1).max(200),
+  email: z.string().trim().max(200).default(""),
+  phone: z.string().trim().max(80).default(""),
+  portal: z.string().trim().max(120).default(""),
+  date: isoDate,
+  note: z.string().trim().max(2000).default(""),
+  status: z.enum(ENQUIRY_STATUSES).default("new"),
+});
+export type Enquiry = z.infer<typeof EnquirySchema>;
+
+/** APF-22: a viewing of one unit, optionally with several enquiries for that unit. */
+export const ViewingSchema = z.looseObject({
+  id,
+  unitId: id,
+  date: isoDate,
+  time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  durationMinutes: z.number().int().min(5).max(480).default(30),
+  enquiryIds: z.array(id).default([]),
+});
+export type Viewing = z.infer<typeof ViewingSchema>;
+
+export const LANDLORD_SCHEMA_VERSION = 3;
+/** APF-17 wrote version 1, without unit files. APF-21 wrote version 2, without enquiries. */
 const OLDEST_READABLE_VERSION = 1;
 
 export const DOCUMENT_CATEGORIES = [
@@ -190,6 +220,8 @@ export const LandlordDataSchema = z
     version: z.literal(LANDLORD_SCHEMA_VERSION),
     properties: z.array(PropertySchema),
     documents: z.array(DocumentRecordSchema).default([]),
+    enquiries: z.array(EnquirySchema).default([]),
+    viewings: z.array(ViewingSchema).default([]),
   })
   .superRefine((data, ctx) => {
     const properties = new Set<string>();
@@ -210,7 +242,13 @@ export const LandlordDataSchema = z
 export type LandlordData = z.infer<typeof LandlordDataSchema>;
 
 export function emptyLandlordData(): LandlordData {
-  return { version: LANDLORD_SCHEMA_VERSION, properties: [], documents: [] };
+  return {
+    version: LANDLORD_SCHEMA_VERSION,
+    properties: [],
+    documents: [],
+    enquiries: [],
+    viewings: [],
+  };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

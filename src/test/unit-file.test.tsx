@@ -4,7 +4,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "../App";
 import { LANDLORD_DB_NAME, landlordRepository } from "../landlord/db";
 import { depositTooHigh, warmmieteCents } from "../landlord/unitFile";
-import { parseMoney, readLandlordData, type Unit } from "../landlord/schema";
+import {
+  LANDLORD_SCHEMA_VERSION,
+  parseMoney,
+  readLandlordData,
+  type Unit,
+} from "../landlord/schema";
 import { LANG_KEY } from "../i18n/lang";
 
 beforeEach(() => {
@@ -317,7 +322,7 @@ describe("unit file (APF-18)", () => {
       ],
     };
     const migrated = readLandlordData(v1);
-    expect(migrated.version).toBe(2);
+    expect(migrated.version).toBe(LANDLORD_SCHEMA_VERSION);
     expect(migrated.properties[0]!.units[1]).toEqual({
       ...v1.properties[0]!.units[1],
       code: "",
@@ -336,7 +341,9 @@ describe("unit file (APF-18)", () => {
     });
     expect(migrated.properties[0]!.energy.type).toBe("");
     expect(migrated.properties[0]!.units[1]!.parentId).toBeNull();
-    expect(() => readLandlordData({ version: 3, properties: [] })).toThrow();
+    expect(() =>
+      readLandlordData({ version: LANDLORD_SCHEMA_VERSION + 1, properties: [] }),
+    ).toThrow();
   });
 
   it("persists migrated APF-17 data in IndexedDB on the next save", async () => {
@@ -380,7 +387,7 @@ describe("unit file (APF-18)", () => {
     });
     db.close();
     const loaded = await landlordRepository.load();
-    expect(loaded.version).toBe(2);
+    expect(loaded.version).toBe(LANDLORD_SCHEMA_VERSION);
     expect(loaded.properties[0]!.units[0]).toMatchObject({
       name: "Old flat",
       kaltmieteCents: null,
