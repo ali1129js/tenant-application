@@ -29,6 +29,21 @@ An accessible, bilingual tenant application flow for the fictional landlord **De
 - Address autocomplete (APF-14): step 1 has a "Home address" group. The street field is an ARIA 1.2 combobox. Suggestions from Photon (`https://photon.komoot.io/api/`, OpenStreetMap data) are an opt-in, "Adressvorschläge aktivieren", off by default. When it is on, typing at least 3 characters asks Photon after about 400 ms; a newer request cancels the earlier one with `AbortController`, and at most 5 results are asked for. Only the typed text (`q`), `limit` and `lang` are sent. Arrow keys move through the list, Enter picks, Escape closes and Tab leaves; the number of results is announced in a polite live region. Picking a suggestion fills street, house number, postal code and city, and every field stays editable. Typing by hand always works, also when there are no results or the service is down. A fair-use note and the OpenStreetMap credit are shown near the field.
 - Tests for every UI string in both languages (APF-09), axe on every step and state in Gloss light and dark, plus a keyboard-only flow (APF-10), and a real-browser overflow check in CI (APF-15).
 
+### Landlord workspace (?view=landlord)
+
+All landlord data stays local in this browser (IndexedDB), separate from tenant drafts, with schema migrations and zero em dashes in UI text:
+
+- **Properties and units (APF-17, APF-18):** Manage properties (including optional Bundesland and house rules), apartments, rooms, attics, basements and parking spaces, with per-unit rent, Nebenkosten, deposit, furnishing, shared facilities and advertising mode (whole apartment or room by room).
+- **Photos and documents (APF-19):** Private documents and listing photos (PDF, JPG, PNG up to 10 MB) validated by file content (magic bytes), with EXIF location stripped from listing photos.
+- **Full backup and restore (APF-20):** Versioned JSON backup with SHA-256 checksum covering properties, units, landlord profile, tenancies, contract snapshots, attachments, inventory, handover protocols, files and tenant drafts.
+- **Listing generator (APF-21):** Copy-ready German and English listing text for ImmoScout24, Kleinanzeigen and other portals, keeping the exact street address private unless explicitly included.
+- **Enquiries, viewings and unit applications (APF-22, APF-23):** Track enquiries and viewings per unit, and accept unit-specific tenant applications via link.
+- **Tenancies and conflict checks (APF-24):** Draft and finalise tenancies while blocking overlapping rentals (rooms can run side by side, while a whole apartment cannot overlap with any of its rooms).
+- **Nebenkosten and draft annual statement (APF-25):** Record operating-cost bills and calculate a printable draft annual statement.
+- **Rental contracts and printing (APF-28):** Landlord profile entered once, versioned German/English templates (`src/data/contract-templates.json`) for whole apartments, furnished rooms and storage, missing-field guard before printing, A4 print stylesheet, immutable contract snapshots frozen on finalisation, retroactive one-time generation for earlier finalised tenancies, and private signed-copy uploads. Every preview and printout shows "Vorlage, keine Rechtsberatung." / "Template, not legal advice."
+- **Numbered contract attachments and inventory (APF-27):** Reusable property-level attachments (written text or PDF/image, with a redaction reminder for utility bills), unit and shared-area inventory with optional private photos, selection and reordering per contract with automatic numbering, generated Nebenkosten and inventory attachments synced to contract fields, missing-attachment warnings, and frozen attachment snapshots.
+- **Move-in and move-out handover protocols (APF-26):** Room conditions, meter readings, keys, private and shared inventory (pre-filled from APF-27), linked private photos, side-by-side move-in comparison at move-out, A4 printing with signature lines, and a printable § 19 BMG Wohnungsgeberbestätigung for residential move-ins (never offered for storage units).
+
 ## Screenshots
 
 Gloss theme, dark and light, German and English. The first two are 1280 px wide, the last three 390 px.

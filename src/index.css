@@ -1385,9 +1385,31 @@ label.btn {
   nav,
   footer,
   .no-print,
+  .demo-banner,
   .landlord-actions,
   .landlord-status {
     display: none !important;
+  }
+  /* When a printable contract, protocol or confirmation is open, hide all sibling panels and forms. */
+  body:has(.print-document-active) .landlord > :not(:has(.print-document-active)),
+  body:has(.print-document-active) .landlord-section:not(:has(.print-document-active)),
+  body:has(.print-document-active)
+    .landlord-section:has(.print-document-active)
+    > :not(:has(.print-document-active)),
+  body:has(.print-document-active) .landlord-card:not(:has(.print-document-active)),
+  body:has(.print-document-active)
+    .landlord-card:has(.print-document-active)
+    > :not(.print-document-active):not(:has(.print-document-active)),
+  body:has(.print-document-active) .unit-back {
+    display: none !important;
+  }
+  body:has(.print-document-active) .panel,
+  body:has(.print-document-active) .landlord-card {
+    border: 0 !important;
+    box-shadow: none !important;
+    background: white !important;
+    padding: 0 !important;
+    margin: 0 !important;
   }
   .print-document-active {
     display: block !important;
