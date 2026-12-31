@@ -219,7 +219,8 @@ export async function checkBackupText(text: string): Promise<BackupCheck> {
     if (!tenantDraft) return { ok: false, problem: "invalid" };
   }
   if (brokenReferences(data).length > 0) return { ok: false, problem: "broken-reference" };
-  if (conflictingFinalisedTenancies(data).length > 0) return { ok: false, problem: "conflicting-tenancies" };
+  if (conflictingFinalisedTenancies(data).length > 0)
+    return { ok: false, problem: "conflicting-tenancies" };
 
   const blobs = new Map<string, Blob>();
   const docs = new Map(data.documents.map((d) => [d.id, d]));
