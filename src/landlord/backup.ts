@@ -1,3 +1,4 @@
+import { conflictingFinalisedTenancies } from "./occupancy";
 import { z } from "zod";
 import {
   DRAFT_KEY,
@@ -47,7 +48,8 @@ export type BackupProblem =
   | "invalid"
   | "checksum"
   | "file-content"
-  | "broken-reference";
+  | "broken-reference"
+  | "conflicting-tenancies";
 
 export type BackupCheck =
   | {
@@ -217,6 +219,7 @@ export async function checkBackupText(text: string): Promise<BackupCheck> {
     if (!tenantDraft) return { ok: false, problem: "invalid" };
   }
   if (brokenReferences(data).length > 0) return { ok: false, problem: "broken-reference" };
+  if (conflictingFinalisedTenancies(data).length > 0) return { ok: false, problem: "conflicting-tenancies" };
 
   const blobs = new Map<string, Blob>();
   const docs = new Map(data.documents.map((d) => [d.id, d]));

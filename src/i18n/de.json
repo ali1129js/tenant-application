@@ -413,5 +413,6 @@
   "unitApp.copied": "Der Entwurf wurde in diese Einheit kopiert.",
   "unitApp.removeStandalone": "Ursprünglichen eigenständigen Entwurf entfernen",
   "unitApp.removeStandaloneConfirm": "Ursprünglichen eigenständigen Entwurf entfernen?",
-  "unitApp.saveFailed": "Die Bewerbung konnte nicht für diese Einheit gespeichert werden. Ihr Entwurf ist noch vorhanden."
+  "unitApp.saveFailed": "Die Bewerbung konnte nicht für diese Einheit gespeichert werden. Ihr Entwurf ist noch vorhanden.",
+  "backup.problem.conflicting-tenancies": "Diese Sicherung enthält überlappende abgeschlossene Mietverhältnisse. Es wurde nichts geändert."
 }

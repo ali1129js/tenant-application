@@ -413,5 +413,6 @@
   "unitApp.copied": "The draft was copied into this unit.",
   "unitApp.removeStandalone": "Remove the original standalone draft",
   "unitApp.removeStandaloneConfirm": "Remove the original standalone draft?",
-  "unitApp.saveFailed": "The application could not be saved to this unit. Your draft is still here."
+  "unitApp.saveFailed": "The application could not be saved to this unit. Your draft is still here.",
+  "backup.problem.conflicting-tenancies": "This backup contains overlapping finalised tenancies. Nothing was changed."
 }

@@ -1,4 +1,10 @@
 import { emptyLandlordData, LandlordDataSchema, PropertySchema, readLandlordData } from "./schema";
+import {
+  conflictMessage,
+  findTenancyConflicts,
+  relatedUnitIds,
+  tenancyIsCurrentOrFuture,
+} from "./occupancy";
 import { newId } from "./schema";
 import type {
   DocumentOwnerType,
@@ -15,6 +21,7 @@ import type {
   Viewing,
   UnitApplication,
   UnitDraft,
+  Tenancy,
 } from "./schema";
 
 /** Separate from the tenant drafts in localStorage, which this module never touches. */
@@ -89,6 +96,10 @@ export interface LandlordRepository {
   submitUnitApplication(application: UnitApplication): Promise<LandlordData>;
   setApplicationChosen(applicationId: string, chosen: boolean): Promise<LandlordData>;
   deleteApplication(applicationId: string): Promise<LandlordData>;
+  saveTenancy(tenancy: Tenancy): Promise<LandlordData>;
+  finaliseTenancy(tenancyId: string): Promise<LandlordData>;
+  endTenancy(tenancyId: string, endDate: string): Promise<LandlordData>;
+  deleteTenancy(tenancyId: string): Promise<LandlordData>;
 }
 
 const LISTING_KEYS = [
@@ -263,19 +274,30 @@ export const landlordRepository: LandlordRepository = {
       if (!data.properties.some((property) => property.id === propertyId)) {
         throw new Error("Unknown property");
       }
-      return {
-        ...data,
-        properties: data.properties.map((property) => {
-          if (property.id !== propertyId) return property;
-          const exists = property.units.some((other) => other.id === unit.id);
-          return {
-            ...property,
-            units: exists
-              ? markApartmentListingChanges(property.units, unit)
-              : [...property.units, unit],
-          };
-        }),
-      };
+      const before = data.properties
+        .flatMap((property) => property.units)
+        .find((item) => item.id === unit.id);
+      const nextProperties = data.properties.map((property) => {
+        if (property.id !== propertyId) return property;
+        const exists = property.units.some((other) => other.id === unit.id);
+        return {
+          ...property,
+          units: exists
+            ? markApartmentListingChanges(property.units, unit)
+            : [...property.units, unit],
+        };
+      });
+      const moved = before !== undefined && "parentId" in unit && unit.parentId !== before.parentId;
+      if (moved) {
+        const next = LandlordDataSchema.parse({ ...data, properties: nextProperties });
+        for (const tenancy of next.tenancies) {
+          if (tenancy.unitId !== unit.id || tenancy.status !== "final") continue;
+          const conflicts = findTenancyConflicts(next, tenancy);
+          if (conflicts.length > 0)
+            throw new Error("Moving this room overlaps " + conflictMessage(conflicts));
+        }
+      }
+      return { ...data, properties: nextProperties };
     });
   },
 
@@ -333,6 +355,19 @@ export const landlordRepository: LandlordRepository = {
     return run((data) => {
       if (!data.properties.some((p) => p.units.some((u) => u.id === unitId))) {
         throw new Error("Unknown unit");
+      }
+      if (archived) {
+        const today = new Date().toISOString().slice(0, 10);
+        const affected = new Set<string>([unitId]);
+        for (const property of data.properties) {
+          for (const unit of property.units) if (unit.parentId === unitId) affected.add(unit.id);
+        }
+        const blocking = data.tenancies.find(
+          (tenancy) => affected.has(tenancy.unitId) && tenancyIsCurrentOrFuture(tenancy, today),
+        );
+        if (blocking) {
+          throw new Error("This unit has a current or future tenancy and cannot be archived");
+        }
       }
       return {
         ...data,
@@ -737,6 +772,85 @@ export const landlordRepository: LandlordRepository = {
     return run((data) => ({
       ...data,
       applications: data.applications.filter((a) => a.id !== applicationId),
+    }));
+  },
+
+  saveTenancy(tenancy) {
+    return run((data) => {
+      if (
+        !data.properties.some((property) =>
+          property.units.some((unit) => unit.id === tenancy.unitId),
+        )
+      ) {
+        throw new Error("Unknown unit");
+      }
+      if (tenancy.endDate !== "" && tenancy.endDate < tenancy.startDate) {
+        throw new Error("The end date is before the start date");
+      }
+      const exists = data.tenancies.some((item) => item.id === tenancy.id);
+      const next = exists
+        ? data.tenancies.map((item) => (item.id === tenancy.id ? tenancy : item))
+        : [...data.tenancies, tenancy];
+      const candidate = { ...tenancy };
+      if (candidate.status === "final") {
+        if (candidate.depositKind === "agreed") {
+          throw new Error("Resolve the deposit before finalising");
+        }
+        const conflicts = findTenancyConflicts({ ...data, tenancies: next }, candidate);
+        if (conflicts.length > 0) {
+          throw new Error("Overlaps " + conflictMessage(conflicts));
+        }
+      }
+      return { ...data, tenancies: next };
+    });
+  },
+
+  finaliseTenancy(tenancyId) {
+    return run((data) => {
+      const tenancy = data.tenancies.find((item) => item.id === tenancyId);
+      if (!tenancy) throw new Error("Unknown tenancy");
+      if (tenancy.depositKind === "agreed")
+        throw new Error("Resolve the deposit before finalising");
+      const finalised = { ...tenancy, status: "final" as const, listingReview: true };
+      const next = data.tenancies.map((item) => (item.id === tenancyId ? finalised : item));
+      const conflicts = findTenancyConflicts({ ...data, tenancies: next }, finalised);
+      if (conflicts.length > 0) throw new Error("Overlaps " + conflictMessage(conflicts));
+      const related = relatedUnitIds(data, tenancy.unitId);
+      return {
+        ...data,
+        tenancies: next,
+        properties: data.properties.map((property) => ({
+          ...property,
+          units: property.units.map((unit) =>
+            related.has(unit.id) && unit.listingPostings.length > 0
+              ? { ...unit, listingChangedAt: new Date().toISOString() }
+              : unit,
+          ),
+        })),
+      };
+    });
+  },
+
+  endTenancy(tenancyId, endDate) {
+    return run((data) => {
+      const tenancy = data.tenancies.find((item) => item.id === tenancyId);
+      if (!tenancy) throw new Error("Unknown tenancy");
+      if (endDate !== "" && endDate < tenancy.startDate)
+        throw new Error("The end date is before the start date");
+      const ended = { ...tenancy, endDate };
+      const next = data.tenancies.map((item) => (item.id === tenancyId ? ended : item));
+      if (ended.status === "final") {
+        const conflicts = findTenancyConflicts({ ...data, tenancies: next }, ended);
+        if (conflicts.length > 0) throw new Error("Overlaps " + conflictMessage(conflicts));
+      }
+      return { ...data, tenancies: next };
+    });
+  },
+
+  deleteTenancy(tenancyId) {
+    return run((data) => ({
+      ...data,
+      tenancies: data.tenancies.filter((item) => item.id !== tenancyId),
     }));
   },
 

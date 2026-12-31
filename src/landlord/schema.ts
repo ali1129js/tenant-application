@@ -200,8 +200,38 @@ export const UnitDraftSchema = z.looseObject({
 });
 export type UnitDraft = z.infer<typeof UnitDraftSchema>;
 
-export const LANDLORD_SCHEMA_VERSION = 4;
-/** APF-17 wrote version 1, without unit files. APF-21 wrote version 2, without enquiries. */
+export const DEPOSIT_KINDS = ["none", "fixed", "agreed"] as const;
+export const DepositKindSchema = z.enum(DEPOSIT_KINDS);
+export type DepositKind = z.infer<typeof DepositKindSchema>;
+
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** APF-24: a tenancy draft or a finalised tenancy for one rental unit. */
+export const TenancySchema = z.looseObject({
+  id,
+  unitId: id,
+  applicationId: id.nullable().default(null),
+  tenantName: z.string().trim().min(1).max(200),
+  startDate: day,
+  endDate: z.union([z.literal(""), day]).default(""),
+  rentCents: cents.default(null),
+  nebenkostenCents: cents.default(null),
+  depositKind: DepositKindSchema.default("none"),
+  depositCents: cents.default(null),
+  occupants: z.number().int().min(1).max(50).default(1),
+  initialCondition: z.string().trim().max(2000).default(""),
+  handoverTime: z.string().trim().max(40).default(""),
+  returnTime: z.string().trim().max(40).default(""),
+  paymentDueDay: z.number().int().min(1).max(31).default(3),
+  includedNebenkosten: z.string().trim().max(2000).default(""),
+  parkingIncluded: z.boolean().default(false),
+  status: z.enum(["draft", "final"]).default("draft"),
+  listingReview: z.boolean().default(false),
+});
+export type Tenancy = z.infer<typeof TenancySchema>;
+
+export const LANDLORD_SCHEMA_VERSION = 5;
+/** APF-17 wrote version 1, without unit files. APF-21 wrote version 2, without enquiries. APF-24 wrote version 5 with tenancies. */
 const OLDEST_READABLE_VERSION = 1;
 
 export const DOCUMENT_CATEGORIES = [
@@ -257,6 +287,7 @@ export const LandlordDataSchema = z
     viewings: z.array(ViewingSchema).default([]),
     applications: z.array(UnitApplicationSchema).default([]),
     unitDrafts: z.array(UnitDraftSchema).default([]),
+    tenancies: z.array(TenancySchema).default([]),
   })
   .superRefine((data, ctx) => {
     const properties = new Set<string>();
@@ -285,6 +316,7 @@ export function emptyLandlordData(): LandlordData {
     viewings: [],
     applications: [],
     unitDrafts: [],
+    tenancies: [],
   };
 }
 

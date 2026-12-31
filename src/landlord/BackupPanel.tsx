@@ -38,6 +38,7 @@ const PROBLEM_MESSAGE: Record<BackupProblem, string> = {
   checksum: "backup.problem.checksum",
   "file-content": "backup.problem.file-content",
   "broken-reference": "backup.problem.broken-reference",
+  "conflicting-tenancies": "backup.problem.conflicting-tenancies",
 };
 
 export interface BackupPanelProps {
