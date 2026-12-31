@@ -1,4 +1,12 @@
-import { emptyLandlordData, LandlordDataSchema, PropertySchema, readLandlordData } from "./schema";
+import {
+  DocumentRecordSchema,
+  emptyLandlordData,
+  LandlordDataSchema,
+  LandlordProfileSchema,
+  PropertySchema,
+  readLandlordData,
+} from "./schema";
+import { buildContractSnapshot } from "./contract";
 import {
   conflictMessage,
   findTenancyConflicts,
@@ -10,6 +18,7 @@ import type {
   DocumentOwnerType,
   DocumentRecord,
   LandlordData,
+  LandlordProfile,
   Property,
   PropertyFields,
   Unit,
@@ -103,6 +112,14 @@ export interface LandlordRepository {
   deleteTenancy(tenancyId: string): Promise<LandlordData>;
   saveCostBill(bill: CostBill): Promise<LandlordData>;
   deleteCostBill(billId: string): Promise<LandlordData>;
+  saveLandlordProfile(profile: LandlordProfile): Promise<LandlordData>;
+  generateRetroactiveContractSnapshot(tenancyId: string): Promise<LandlordData>;
+  attachSignedContract(
+    tenancyId: string,
+    record: DocumentRecord,
+    blob: Blob,
+  ): Promise<LandlordData>;
+  removeSignedContract(tenancyId: string): Promise<LandlordData>;
 }
 
 const LISTING_KEYS = [
@@ -814,7 +831,9 @@ export const landlordRepository: LandlordRepository = {
       if (!tenancy) throw new Error("Unknown tenancy");
       if (tenancy.depositKind === "agreed")
         throw new Error("Resolve the deposit before finalising");
-      const finalised = { ...tenancy, status: "final" as const, listingReview: true };
+      const candidate: Tenancy = { ...tenancy, status: "final", listingReview: true };
+      const snapshot = tenancy.contractSnapshot ?? buildContractSnapshot(data, candidate);
+      const finalised: Tenancy = { ...candidate, contractSnapshot: snapshot };
       const next = data.tenancies.map((item) => (item.id === tenancyId ? finalised : item));
       const conflicts = findTenancyConflicts({ ...data, tenancies: next }, finalised);
       if (conflicts.length > 0) throw new Error("Overlaps " + conflictMessage(conflicts));
@@ -892,6 +911,148 @@ export const landlordRepository: LandlordRepository = {
         ),
       })),
     }));
+  },
+  saveLandlordProfile(profile) {
+    const parsed = LandlordProfileSchema.parse(profile);
+    return run((data) => ({
+      ...data,
+      landlordProfile: parsed,
+    }));
+  },
+
+  generateRetroactiveContractSnapshot(tenancyId) {
+    return run((data) => {
+      const tenancy = data.tenancies.find((item) => item.id === tenancyId);
+      if (!tenancy) throw new Error("Unknown tenancy");
+      if (tenancy.status !== "final") throw new Error("Tenancy is not finalised");
+      if (tenancy.contractSnapshot !== null) throw new Error("Contract snapshot already exists");
+      const snapshot = buildContractSnapshot(data, tenancy, { retroactive: true });
+      return {
+        ...data,
+        tenancies: data.tenancies.map((item) =>
+          item.id === tenancyId ? { ...item, contractSnapshot: snapshot } : item,
+        ),
+      };
+    });
+  },
+
+  async attachSignedContract(tenancyId, record, blob) {
+    const safeRecord = DocumentRecordSchema.parse({
+      ...record,
+      category: "contract",
+      isListingPhoto: false,
+      isCover: false,
+    });
+    const storedBlob = await toStoredBlob(blob);
+    const db = await openDatabase();
+    try {
+      return await new Promise<LandlordData>((resolve, reject) => {
+        let result: LandlordData | undefined;
+        let failure: unknown;
+        const tx = db.transaction([STORE, BLOBS_STORE], "readwrite");
+        const store = tx.objectStore(STORE);
+        const blobStore = tx.objectStore(BLOBS_STORE);
+        const getReq = store.get(KEY);
+        getReq.onsuccess = () => {
+          try {
+            const current = readLandlordData(getReq.result as unknown);
+            const tenancy = current.tenancies.find((t) => t.id === tenancyId);
+            if (!tenancy) throw new Error("Unknown tenancy");
+            const oldDocId = tenancy.signedContractDocumentId;
+            if (oldDocId && oldDocId !== safeRecord.id) {
+              blobStore.delete(oldDocId);
+            }
+            blobStore.put(storedBlob, safeRecord.id);
+            const docs = current.documents.filter(
+              (d) => d.id !== oldDocId && d.id !== safeRecord.id,
+            );
+            const next = LandlordDataSchema.parse({
+              ...current,
+              documents: [...docs, safeRecord],
+              tenancies: current.tenancies.map((t) =>
+                t.id === tenancyId ? { ...t, signedContractDocumentId: safeRecord.id } : t,
+              ),
+            });
+            result = next;
+            store.put(next, KEY);
+            markChanged(store);
+          } catch (error) {
+            failure = error;
+            tx.abort();
+          }
+        };
+        getReq.onerror = () => {
+          failure = getReq.error;
+          tx.abort();
+        };
+        tx.oncomplete = () => {
+          if (result) resolve(result);
+          else reject(new Error("IndexedDB transaction produced no data"));
+        };
+        tx.onabort = () =>
+          reject(
+            failure instanceof Error
+              ? failure
+              : (tx.error ?? new Error("IndexedDB transaction aborted")),
+          );
+      });
+    } finally {
+      db.close();
+    }
+  },
+
+  async removeSignedContract(tenancyId) {
+    const db = await openDatabase();
+    try {
+      return await new Promise<LandlordData>((resolve, reject) => {
+        let result: LandlordData | undefined;
+        let failure: unknown;
+        const tx = db.transaction([STORE, BLOBS_STORE], "readwrite");
+        const store = tx.objectStore(STORE);
+        const blobStore = tx.objectStore(BLOBS_STORE);
+        const getReq = store.get(KEY);
+        getReq.onsuccess = () => {
+          try {
+            const current = readLandlordData(getReq.result as unknown);
+            const tenancy = current.tenancies.find((t) => t.id === tenancyId);
+            if (!tenancy) throw new Error("Unknown tenancy");
+            const oldDocId = tenancy.signedContractDocumentId;
+            if (oldDocId) blobStore.delete(oldDocId);
+            const next = LandlordDataSchema.parse({
+              ...current,
+              documents: oldDocId
+                ? current.documents.filter((d) => d.id !== oldDocId)
+                : current.documents,
+              tenancies: current.tenancies.map((t) =>
+                t.id === tenancyId ? { ...t, signedContractDocumentId: null } : t,
+              ),
+            });
+            result = next;
+            store.put(next, KEY);
+            markChanged(store);
+          } catch (error) {
+            failure = error;
+            tx.abort();
+          }
+        };
+        getReq.onerror = () => {
+          failure = getReq.error;
+          tx.abort();
+        };
+        tx.oncomplete = () => {
+          if (result) resolve(result);
+          else reject(new Error("IndexedDB transaction produced no data"));
+        };
+        tx.onabort = () =>
+          reject(
+            failure instanceof Error
+              ? failure
+              : (tx.error ?? new Error("IndexedDB transaction aborted")),
+          );
+      });
+    } finally {
+      db.close();
+    }
   },
 };
 

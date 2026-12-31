@@ -179,11 +179,16 @@ const EnvelopeSchema = z.looseObject({
 export function brokenReferences(data: LandlordData): string[] {
   const properties = new Set(data.properties.map((p) => p.id));
   const units = new Set(data.properties.flatMap((p) => p.units.map((u) => u.id)));
-  return data.documents
+  const docs = new Set(data.documents.map((d) => d.id));
+  const brokenDocs = data.documents
     .filter((d) =>
       d.ownerType === "property" ? !properties.has(d.ownerId) : !units.has(d.ownerId),
     )
     .map((d) => d.id);
+  const brokenSigned = data.tenancies
+    .filter((t) => t.signedContractDocumentId !== null && !docs.has(t.signedContractDocumentId))
+    .map((t) => t.signedContractDocumentId as string);
+  return [...brokenDocs, ...brokenSigned];
 }
 
 /**

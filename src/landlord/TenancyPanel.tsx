@@ -3,7 +3,17 @@ import { useState } from "react";
 import { useI18n } from "../i18n/useI18n";
 import type { LandlordRepository } from "./db";
 import { monthlyTotalCents } from "./occupancy";
-import { newId, type DepositKind, type LandlordData, type Tenancy, type Unit } from "./schema";
+import {
+  CONTRACT_TEMPLATE_IDS,
+  newId,
+  type ContractTemplateId,
+  type DepositKind,
+  type LandlordData,
+  type Tenancy,
+  type Unit,
+} from "./schema";
+import { defaultTemplateForUnit } from "./contract";
+import { ContractPanel } from "./ContractPanel";
 import { FormField } from "../components/FormField";
 
 function euros(cents: number | null): string {
@@ -19,12 +29,20 @@ function parseEuros(value: string): number | null {
   return Math.round(amount * 100);
 }
 
-function blankTenancy(unit: Unit, tenantName: string, applicationId: string | null): Tenancy {
+function blankTenancy(
+  unit: Unit,
+  tenantName: string,
+  applicationId: string | null,
+  contact: { address?: string; email?: string; phone?: string } = {},
+): Tenancy {
   return {
     id: newId(),
     unitId: unit.id,
     applicationId,
     tenantName,
+    tenantAddress: contact.address ?? "",
+    tenantEmail: contact.email ?? "",
+    tenantPhone: contact.phone ?? "",
     startDate: unit.availableFrom || new Date().toISOString().slice(0, 10),
     endDate: "",
     rentCents: unit.kaltmieteCents,
@@ -38,6 +56,10 @@ function blankTenancy(unit: Unit, tenantName: string, applicationId: string | nu
     paymentDueDay: 3,
     includedNebenkosten: "",
     parkingIncluded: false,
+    contractTemplate: defaultTemplateForUnit(unit),
+    individualAgreements: "",
+    contractSnapshot: null,
+    signedContractDocumentId: null,
     status: "draft",
     listingReview: false,
   };
@@ -62,6 +84,7 @@ export function TenancyPanel({
   const tenancies = data.tenancies.filter((item) => item.unitId === unit.id);
   const today = new Date().toISOString().slice(0, 10);
   const [draft, setDraft] = useState<Tenancy | null>(null);
+  const [contractTenancyId, setContractTenancyId] = useState<string | null>(null);
   const [existingName, setExistingName] = useState("");
   const [error, setError] = useState<string | null>(null);
 
@@ -71,7 +94,16 @@ export function TenancyPanel({
     const name =
       (app.answers.firstName + " " + app.answers.lastName).trim() ||
       text("Chosen applicant", "Ausgewählte Bewerbung");
-    setDraft(blankTenancy(unit, name, app.id));
+    const streetLine = [app.answers.street, app.answers.houseNumber].filter(Boolean).join(" ");
+    const cityLine = [app.answers.postalCode, app.answers.city].filter(Boolean).join(" ");
+    const address = [streetLine, cityLine].filter(Boolean).join(", ");
+    setDraft(
+      blankTenancy(unit, name, app.id, {
+        address,
+        email: app.answers.email,
+        phone: app.answers.phone,
+      }),
+    );
     setError(null);
   }
 
@@ -294,7 +326,61 @@ export function TenancyPanel({
                 }
               />
             </FormField>
+            <FormField label={text("Contract template", "Vertragsvorlage")}>
+              <select
+                value={draft.contractTemplate ?? defaultTemplateForUnit(unit)}
+                onChange={(event) =>
+                  setDraft({
+                    ...draft,
+                    contractTemplate: event.target.value as ContractTemplateId,
+                  })
+                }
+              >
+                {CONTRACT_TEMPLATE_IDS.map((tplId) => (
+                  <option key={tplId} value={tplId}>
+                    {tplId === "apartment"
+                      ? text("Whole apartment", "Ganze Wohnung")
+                      : tplId === "room"
+                        ? text("Furnished room", "Möbliertes Zimmer")
+                        : text("Storage / non-residential", "Lager / Nutzfläche")}
+                  </option>
+                ))}
+              </select>
+            </FormField>
+            <FormField label={text("Tenant address (optional)", "Anschrift Mieter (optional)")}>
+              <input
+                value={draft.tenantAddress}
+                onChange={(event) => setDraft({ ...draft, tenantAddress: event.target.value })}
+              />
+            </FormField>
+            <FormField label={text("Tenant email (optional)", "E-Mail Mieter (optional)")}>
+              <input
+                type="email"
+                value={draft.tenantEmail}
+                onChange={(event) => setDraft({ ...draft, tenantEmail: event.target.value })}
+              />
+            </FormField>
+            <FormField label={text("Tenant phone (optional)", "Telefon Mieter (optional)")}>
+              <input
+                type="tel"
+                value={draft.tenantPhone}
+                onChange={(event) => setDraft({ ...draft, tenantPhone: event.target.value })}
+              />
+            </FormField>
           </div>
+          <FormField
+            className="field-wide"
+            label={text(
+              "Individual agreements (optional)",
+              "Individuelle Vereinbarungen (optional)",
+            )}
+          >
+            <textarea
+              rows={3}
+              value={draft.individualAgreements}
+              onChange={(event) => setDraft({ ...draft, individualAgreements: event.target.value })}
+            />
+          </FormField>
           <label className="landlord-check">
             <input
               type="checkbox"
@@ -326,6 +412,7 @@ export function TenancyPanel({
         title={text("Drafts", "Entwürfe")}
         items={drafts}
         onEdit={setDraft}
+        onContract={setContractTenancyId}
         onFinalise={finalise}
         onEnd={end}
         text={text}
@@ -334,6 +421,7 @@ export function TenancyPanel({
         title={text("Current tenancies", "Aktuelle Mietverhältnisse")}
         items={current}
         onEdit={setDraft}
+        onContract={setContractTenancyId}
         onFinalise={finalise}
         onEnd={end}
         text={text}
@@ -342,10 +430,25 @@ export function TenancyPanel({
         title={text("Earlier tenancies", "Frühere Mietverhältnisse")}
         items={earlier}
         onEdit={setDraft}
+        onContract={setContractTenancyId}
         onFinalise={finalise}
         onEnd={end}
         text={text}
       />
+      {contractTenancyId
+        ? (() => {
+            const selected = tenancies.find((item) => item.id === contractTenancyId);
+            return selected ? (
+              <ContractPanel
+                tenancy={selected}
+                data={data}
+                repository={repository}
+                onDataChange={onDataChange}
+                onClose={() => setContractTenancyId(null)}
+              />
+            ) : null;
+          })()
+        : null}
     </section>
   );
 }
@@ -354,6 +457,7 @@ function TenancyList({
   title,
   items,
   onEdit,
+  onContract,
   onFinalise,
   onEnd,
   text,
@@ -361,6 +465,7 @@ function TenancyList({
   title: string;
   items: Tenancy[];
   onEdit: (tenancy: Tenancy) => void;
+  onContract: (id: string) => void;
   onFinalise: (id: string) => void;
   onEnd: (id: string, endDate: string) => void;
   text: (en: string, german: string) => string;
@@ -380,6 +485,9 @@ function TenancyList({
               : ""}{" "}
             <button type="button" className="btn" onClick={() => onEdit(item)}>
               {text("Edit", "Bearbeiten")}
+            </button>
+            <button type="button" className="btn" onClick={() => onContract(item.id)}>
+              {text("Contract", "Vertrag")}
             </button>
             {item.status === "draft" ? (
               <button type="button" className="btn" onClick={() => onFinalise(item.id)}>

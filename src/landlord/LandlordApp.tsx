@@ -4,6 +4,7 @@ import { useI18n } from "../i18n/useI18n";
 import { landlordRepository, type LandlordRepository } from "./db";
 import { PropertyForm, PropertyView, UnitForm } from "./PropertyView";
 import { BackupPanel } from "./BackupPanel";
+import { LandlordProfilePanel } from "./ContractPanel";
 import { UnitView, UnknownUnit } from "./UnitView";
 import { ApplicationFlow } from "../components/ApplicationFlow";
 import { EMPTY_DRAFT, type ApplicationDraft } from "../form/application";
@@ -396,6 +397,14 @@ export function LandlordApp({
             </div>
           ) : null}
         </>
+      ) : null}
+
+      {state.status === "ready" && !editor ? (
+        <LandlordProfilePanel
+          profile={state.data.landlordProfile}
+          repository={repository}
+          onDataChange={(data) => setState({ status: "ready", data })}
+        />
       ) : null}
 
       {state.status === "ready" && !editor ? (

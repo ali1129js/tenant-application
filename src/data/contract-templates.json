@@ -1,0 +1,112 @@
+{
+  "templateVersion": "1.0.0",
+  "bundeslaender": [
+    "Baden-Württemberg",
+    "Bayern",
+    "Berlin",
+    "Brandenburg",
+    "Bremen",
+    "Hamburg",
+    "Hessen",
+    "Mecklenburg-Vorpommern",
+    "Niedersachsen",
+    "Nordrhein-Westfalen",
+    "Rheinland-Pfalz",
+    "Saarland",
+    "Sachsen",
+    "Sachsen-Anhalt",
+    "Schleswig-Holstein",
+    "Thüringen"
+  ],
+  "disclaimer": {
+    "de": "Vorlage, keine Rechtsberatung.",
+    "en": "Template, not legal advice."
+  },
+  "languageNotice": {
+    "de": "Maßgebliche Vertragsfassung (Deutsch).",
+    "en": "Informational translation (English). Only the German text is the signing version."
+  },
+  "templates": {
+    "apartment": {
+      "id": "apartment",
+      "title": {
+        "de": "Wohnraummietvertrag (Wohnung)",
+        "en": "Residential Rental Contract (Whole Apartment)"
+      },
+      "intro": {
+        "de": "Zwischen dem Vermieter und dem Mieter wird folgender Mietvertrag über eine abgeschlossene Wohnung geschlossen.",
+        "en": "The landlord and the tenant enter into the following rental agreement for a self-contained apartment."
+      },
+      "objectLabel": {
+        "de": "Mietgegenstand (Wohnung)",
+        "en": "Rental Object (Whole Apartment)"
+      },
+      "useClause": {
+        "de": "Die Wohnung wird ausschließlich zu Wohnzwecken vermietet. Eine gewerbliche Nutzung oder Untervermietung bedarf der vorherigen Zustimmung des Vermieters.",
+        "en": "The apartment is rented exclusively for residential use. Any commercial use or subletting requires the prior consent of the landlord."
+      },
+      "terminationClause": {
+        "de": "Für die Kündigung gelten die gesetzlichen Kündigungsfristen des Bürgerlichen Gesetzbuches (BGB). Die Kündigung bedarf der Schriftform.",
+        "en": "Statutory notice periods under the German Civil Code (BGB) apply. Notice of termination must be given in writing."
+      },
+      "severabilityClause": {
+        "de": "Sollten einzelne Bestimmungen dieses Vertrages ganz oder teilweise unwirksam sein, bleibt die Wirksamkeit der übrigen Bestimmungen unberührt. Es gilt deutsches Recht.",
+        "en": "If any provision of this contract is invalid in whole or in part, the remaining provisions remain effective. German law applies."
+      }
+    },
+    "room": {
+      "id": "room",
+      "title": {
+        "de": "Mietvertrag für ein möbliertes Zimmer",
+        "en": "Rental Contract for a Furnished Room"
+      },
+      "intro": {
+        "de": "Zwischen dem Vermieter und dem Mieter wird folgender Mietvertrag über ein möbliertes Zimmer mit Mitbenutzung von Gemeinschaftsflächen geschlossen.",
+        "en": "The landlord and the tenant enter into the following rental agreement for a furnished room with shared use of common facilities."
+      },
+      "objectLabel": {
+        "de": "Mietgegenstand (Möbliertes Zimmer)",
+        "en": "Rental Object (Furnished Room)"
+      },
+      "useClause": {
+        "de": "Das Zimmer wird ausschließlich zu Wohnzwecken vermietet. Die überlassenen Möbel und Gemeinschaftseinrichtungen sind pfleglich zu behandeln. Eine Untervermietung bedarf der vorherigen Zustimmung des Vermieters.",
+        "en": "The room is rented exclusively for residential use. Provided furniture and shared facilities must be treated with care. Subletting requires the prior consent of the landlord."
+      },
+      "terminationClause": {
+        "de": "Für die Kündigung gelten die gesetzlichen Bestimmungen des Bürgerlichen Gesetzbuches (BGB), einschließlich etwaiger Sonderregelungen für möblierten Wohnraum (§ 549 Abs. 2 Nr. 2 BGB, soweit einschlägig). Die Kündigung bedarf der Schriftform.",
+        "en": "Statutory notice periods under the German Civil Code (BGB) apply, including any special rules for furnished rooms (Section 549(2)(2) BGB where applicable). Notice must be given in writing."
+      },
+      "severabilityClause": {
+        "de": "Sollten einzelne Bestimmungen dieses Vertrages ganz oder teilweise unwirksam sein, bleibt die Wirksamkeit der übrigen Bestimmungen unberührt. Es gilt deutsches Recht.",
+        "en": "If any provision of this contract is invalid in whole or in part, the remaining provisions remain effective. German law applies."
+      }
+    },
+    "storage": {
+      "id": "storage",
+      "title": {
+        "de": "Mietvertrag für Lager- oder Nutzfläche",
+        "en": "Rental Contract for Storage or Non-Residential Space"
+      },
+      "intro": {
+        "de": "Zwischen dem Vermieter und dem Mieter wird folgender Mietvertrag über eine nicht zu Wohnzwecken bestimmte Fläche (z. B. Lager, Keller, Dachboden oder Stellplatz) geschlossen.",
+        "en": "The landlord and the tenant enter into the following rental agreement for non-residential space (such as storage, basement, attic or parking)."
+      },
+      "objectLabel": {
+        "de": "Mietgegenstand (Lager- / Nutzfläche)",
+        "en": "Rental Object (Storage / Non-Residential Space)"
+      },
+      "useClause": {
+        "de": "Die Fläche darf ausschließlich als Lager- oder Nutzfläche verwendet werden. Eine Nutzung zu Wohnzwecken sowie die Lagerung gefährlicher, leicht entzündlicher oder verderblicher Stoffe sind untersagt.",
+        "en": "The space may be used solely for storage or non-residential purposes. Residential use and the storage of hazardous, flammable or perishable goods are prohibited."
+      },
+      "terminationClause": {
+        "de": "Für die Kündigung gelten die gesetzlichen Vorschriften für sonstige Mietverhältnisse (§ 580a BGB), sofern keine befristete Laufzeit vereinbart wurde. Die Kündigung bedarf der Schriftform.",
+        "en": "Statutory notice periods for non-residential leases (Section 580a BGB) apply unless a fixed term is agreed. Notice must be given in writing."
+      },
+      "severabilityClause": {
+        "de": "Sollten einzelne Bestimmungen dieses Vertrages ganz oder teilweise unwirksam sein, bleibt die Wirksamkeit der übrigen Bestimmungen unberührt. Es gilt deutsches Recht.",
+        "en": "If any provision of this contract is invalid in whole or in part, the remaining provisions remain effective. German law applies."
+      }
+    }
+  }
+}

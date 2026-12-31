@@ -104,6 +104,8 @@ export const PropertyFieldsSchema = z.looseObject({
   houseNumber: text,
   postalCode: text,
   city: text,
+  bundesland: z.string().trim().max(80).default(""),
+  houseRules: z.string().trim().max(10000).default(""),
   energy: EnergyCertificateSchema.default(emptyEnergyCertificate),
 });
 
@@ -206,12 +208,101 @@ export type DepositKind = z.infer<typeof DepositKindSchema>;
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
-/** APF-24: a tenancy draft or a finalised tenancy for one rental unit. */
+export const CONTRACT_TEMPLATE_IDS = ["apartment", "room", "storage"] as const;
+export const ContractTemplateIdSchema = z.enum(CONTRACT_TEMPLATE_IDS);
+export type ContractTemplateId = z.infer<typeof ContractTemplateIdSchema>;
+
+/** APF-28: landlord profile entered once and reused across rental contracts. */
+export const LandlordProfileSchema = z.looseObject({
+  name: z.string().trim().max(200).default(""),
+  street: z.string().trim().max(200).default(""),
+  houseNumber: z.string().trim().max(50).default(""),
+  postalCode: z.string().trim().max(30).default(""),
+  city: z.string().trim().max(200).default(""),
+  bundesland: z.string().trim().max(80).default(""),
+  email: z.string().trim().max(200).default(""),
+  phone: z.string().trim().max(80).default(""),
+  iban: z.string().trim().max(60).default(""),
+  bic: z.string().trim().max(30).default(""),
+  bankName: z.string().trim().max(200).default(""),
+});
+export type LandlordProfile = z.infer<typeof LandlordProfileSchema>;
+
+export function emptyLandlordProfile(): LandlordProfile {
+  return LandlordProfileSchema.parse({});
+}
+
+export const ContractClauseSchema = z.looseObject({
+  heading: z.string().min(1),
+  body: z.string(),
+});
+export type ContractClause = z.infer<typeof ContractClauseSchema>;
+
+/** APF-28: immutable snapshot frozen when a tenancy is finalised (or generated once retroactively). */
+export const ContractSnapshotSchema = z.looseObject({
+  snapshotVersion: z.number().int().positive().default(1),
+  templateId: ContractTemplateIdSchema,
+  templateVersion: z.string().min(1),
+  generatedAt: z.string().min(1),
+  retroactive: z.boolean().default(false),
+  bundesland: z.string().default(""),
+  landlord: LandlordProfileSchema,
+  property: z.looseObject({
+    name: z.string(),
+    street: z.string(),
+    houseNumber: z.string(),
+    postalCode: z.string(),
+    city: z.string(),
+    houseRules: z.string().default(""),
+  }),
+  unit: z.looseObject({
+    id: z.string(),
+    name: z.string(),
+    type: z.enum(UNIT_TYPES),
+    use: z.enum(UNIT_USES),
+    floor: z.string(),
+    area: z.number(),
+    furnishing: z.string().default(""),
+    sharedFacilities: z.string().default(""),
+    roomNames: z.array(z.string()).default([]),
+    parentApartmentName: z.string().nullable().default(null),
+  }),
+  tenancy: z.looseObject({
+    id: z.string(),
+    tenantName: z.string(),
+    tenantAddress: z.string().default(""),
+    tenantEmail: z.string().default(""),
+    tenantPhone: z.string().default(""),
+    startDate: z.string(),
+    endDate: z.string().default(""),
+    rentCents: cents.default(null),
+    nebenkostenKind: z.enum(NEBENKOSTEN_KINDS).default("advance"),
+    nebenkostenCents: cents.default(null),
+    depositKind: DepositKindSchema.default("none"),
+    depositCents: cents.default(null),
+    occupants: z.number().int().min(1).max(50).default(1),
+    initialCondition: z.string().default(""),
+    handoverTime: z.string().default(""),
+    returnTime: z.string().default(""),
+    paymentDueDay: z.number().int().min(1).max(31).default(3),
+    includedNebenkosten: z.string().default(""),
+    parkingIncluded: z.boolean().default(false),
+    individualAgreements: z.string().default(""),
+  }),
+  clausesDe: z.array(ContractClauseSchema),
+  clausesEn: z.array(ContractClauseSchema),
+});
+export type ContractSnapshot = z.infer<typeof ContractSnapshotSchema>;
+
+/** APF-24 & APF-28: a tenancy draft or a finalised tenancy for one rental unit. */
 export const TenancySchema = z.looseObject({
   id,
   unitId: id,
   applicationId: id.nullable().default(null),
   tenantName: z.string().trim().min(1).max(200),
+  tenantAddress: z.string().trim().max(500).default(""),
+  tenantEmail: z.string().trim().max(200).default(""),
+  tenantPhone: z.string().trim().max(80).default(""),
   startDate: day,
   endDate: z.union([z.literal(""), day]).default(""),
   rentCents: cents.default(null),
@@ -225,6 +316,10 @@ export const TenancySchema = z.looseObject({
   paymentDueDay: z.number().int().min(1).max(31).default(3),
   includedNebenkosten: z.string().trim().max(2000).default(""),
   parkingIncluded: z.boolean().default(false),
+  contractTemplate: ContractTemplateIdSchema.optional(),
+  individualAgreements: z.string().trim().max(5000).default(""),
+  contractSnapshot: ContractSnapshotSchema.nullable().default(null),
+  signedContractDocumentId: id.nullable().default(null),
   status: z.enum(["draft", "final"]).default("draft"),
   listingReview: z.boolean().default(false),
 });
@@ -242,7 +337,7 @@ export const CostBillSchema = z.looseObject({
 });
 export type CostBill = z.infer<typeof CostBillSchema>;
 
-export const LANDLORD_SCHEMA_VERSION = 6;
+export const LANDLORD_SCHEMA_VERSION = 7;
 /** APF-17 wrote version 1, without unit files. APF-21 wrote version 2, without enquiries. APF-24 wrote version 5 with tenancies. */
 const OLDEST_READABLE_VERSION = 1;
 
@@ -293,6 +388,7 @@ export type DocumentRecord = z.infer<typeof DocumentRecordSchema>;
 export const LandlordDataSchema = z
   .looseObject({
     version: z.literal(LANDLORD_SCHEMA_VERSION),
+    landlordProfile: LandlordProfileSchema.default(emptyLandlordProfile),
     properties: z.array(PropertySchema),
     documents: z.array(DocumentRecordSchema).default([]),
     enquiries: z.array(EnquirySchema).default([]),
@@ -323,6 +419,7 @@ export type LandlordData = z.infer<typeof LandlordDataSchema>;
 export function emptyLandlordData(): LandlordData {
   return {
     version: LANDLORD_SCHEMA_VERSION,
+    landlordProfile: emptyLandlordProfile(),
     properties: [],
     documents: [],
     enquiries: [],

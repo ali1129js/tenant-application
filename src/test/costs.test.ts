@@ -40,6 +40,9 @@ function unit(over: Partial<Unit> & Pick<Unit, "id" | "name" | "type" | "area">)
 function tenancy(over: Partial<Tenancy> & Pick<Tenancy, "id" | "unitId" | "tenantName">): Tenancy {
   return {
     applicationId: null,
+    tenantAddress: "",
+    tenantEmail: "",
+    tenantPhone: "",
     startDate: "2026-01-01",
     endDate: "",
     rentCents: 80000,
@@ -53,6 +56,9 @@ function tenancy(over: Partial<Tenancy> & Pick<Tenancy, "id" | "unitId" | "tenan
     paymentDueDay: 3,
     includedNebenkosten: "",
     parkingIncluded: false,
+    individualAgreements: "",
+    contractSnapshot: null,
+    signedContractDocumentId: null,
     status: "final",
     listingReview: false,
     ...over,
@@ -69,6 +75,8 @@ function base(): LandlordData {
       houseNumber: "1",
       postalCode: "10115",
       city: "Berlin",
+      bundesland: "",
+      houseRules: "",
       energy: {
         type: "",
         finalEnergyValue: null,

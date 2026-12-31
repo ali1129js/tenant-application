@@ -22,6 +22,7 @@ import { CostsPanel } from "./CostsPanel";
 import { EnergyPanel } from "./ListingPanel";
 import type { DocumentRecord, LandlordData } from "./schema";
 import { FormField } from "../components/FormField";
+import { BUNDESLAENDER } from "./contract";
 
 function typeLabel(t: I18n["t"], type: UnitType): string {
   const labels: Record<UnitType, string> = {
@@ -103,6 +104,8 @@ export function PropertyForm({
     houseNumber: property?.houseNumber ?? "",
     postalCode: property?.postalCode ?? "",
     city: property?.city ?? "",
+    bundesland: property?.bundesland ?? "",
+    houseRules: property?.houseRules ?? "",
   });
   const [validation, setValidation] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -159,7 +162,34 @@ export function PropertyForm({
               />
             </FormField>
           ))}
+          <FormField label={t("contract.bundesland")} htmlFor={uid + "bundesland"}>
+            <select
+              id={uid + "bundesland"}
+              value={values.bundesland}
+              onChange={(event) => setValues({ ...values, bundesland: event.target.value })}
+            >
+              <option value="">{t("contract.bundeslandNone")}</option>
+              {BUNDESLAENDER.map((state) => (
+                <option key={state} value={state}>
+                  {state}
+                </option>
+              ))}
+            </select>
+          </FormField>
         </div>
+        <FormField
+          className="field-wide"
+          label={t("contract.houseRules")}
+          htmlFor={uid + "houseRules"}
+        >
+          <textarea
+            id={uid + "houseRules"}
+            rows={3}
+            maxLength={10000}
+            value={values.houseRules}
+            onChange={(event) => setValues({ ...values, houseRules: event.target.value })}
+          />
+        </FormField>
       </fieldset>
       <FormErrors validation={validation} failed={failed} />
       <FormActions saving={saving} onCancel={onCancel} />
