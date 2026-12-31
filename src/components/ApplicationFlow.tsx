@@ -18,12 +18,29 @@ interface Props {
   initialDraft?: ApplicationDraft;
   /** True when an older or unreadable saved draft was kept as a backup instead of loaded. */
   keptOldDraft?: boolean;
+  /**
+   * APF-23: when the form is filled in for one rental unit, drafts and the submitted application
+   * are stored for that unit instead of the standalone localStorage draft.
+   */
+  unitScope?: UnitScope;
+}
+
+export interface UnitScope {
+  unitName: string;
+  saveDraft: (draft: ApplicationDraft) => Promise<boolean>;
+  clearDraft: () => Promise<boolean>;
+  /** Saves the application to the unit. Resolves false when saving failed; the draft then stays. */
+  submit: (draft: ApplicationDraft) => Promise<boolean>;
 }
 
 const SAVE_DELAY_MS = 500;
 
 /** The step shell: stepper, a heading that takes focus on every step change, and the step body. */
-export function ApplicationFlow({ initialDraft = EMPTY_DRAFT, keptOldDraft = false }: Props) {
+export function ApplicationFlow({
+  initialDraft = EMPTY_DRAFT,
+  keptOldDraft = false,
+  unitScope,
+}: Props) {
   const { t } = useI18n();
   const [draft, setDraft] = useState<ApplicationDraft>(initialDraft);
   const [reference, setReference] = useState<string | undefined>(undefined);
@@ -49,7 +66,11 @@ export function ApplicationFlow({ initialDraft = EMPTY_DRAFT, keptOldDraft = fal
     const timer = window.setTimeout(() => {
       if (sent.current) return;
       handled.current = draft;
-      if (saveDraft(draft)) setSaved(true);
+      if (unitScope) {
+        void unitScope.saveDraft(draft).then((ok) => {
+          if (ok) setSaved(true);
+        });
+      } else if (saveDraft(draft)) setSaved(true);
     }, SAVE_DELAY_MS);
     return () => window.clearTimeout(timer);
   }, [draft]);
@@ -59,7 +80,8 @@ export function ApplicationFlow({ initialDraft = EMPTY_DRAFT, keptOldDraft = fal
     const flush = () => {
       if (handled.current === latest.current || sent.current) return;
       handled.current = latest.current;
-      saveDraft(latest.current);
+      if (unitScope) void unitScope.saveDraft(latest.current);
+      else saveDraft(latest.current);
     };
     window.addEventListener("pagehide", flush);
     return () => {
@@ -86,7 +108,8 @@ export function ApplicationFlow({ initialDraft = EMPTY_DRAFT, keptOldDraft = fal
   /** Back to an empty form at step 1: no draft, no demo reference, nothing saved. */
   function resetFlow() {
     sent.current = false;
-    clearDraft();
+    if (unitScope) void unitScope.clearDraft();
+    else clearDraft();
     handled.current = EMPTY_DRAFT;
     setDraft(EMPTY_DRAFT);
     setReference(undefined);
@@ -97,7 +120,23 @@ export function ApplicationFlow({ initialDraft = EMPTY_DRAFT, keptOldDraft = fal
   }
 
   /** The demo send: show the confirmation and drop the saved draft, or a reload would bring it back. */
-  function sendDemo() {
+  const [submitError, setSubmitError] = useState(false);
+
+  async function sendDemo() {
+    if (unitScope) {
+      // Save to the unit first; only a successful save clears the unit draft.
+      const ok = await unitScope.submit(draft);
+      if (!ok) {
+        setSubmitError(true);
+        return;
+      }
+      setSubmitError(false);
+      sent.current = true;
+      handled.current = draft;
+      setSaved(false);
+      setReference(makeDemoReference());
+      return;
+    }
     sent.current = true;
     clearDraft();
     handled.current = draft;
@@ -107,6 +146,17 @@ export function ApplicationFlow({ initialDraft = EMPTY_DRAFT, keptOldDraft = fal
 
   return (
     <>
+      {unitScope ? (
+        <section className="panel" aria-labelledby="unit-application-title">
+          <h2 id="unit-application-title">{t("unitApp.forUnit", { name: unitScope.unitName })}</h2>
+          <p className="small muted">{t("unitApp.privacy")}</p>
+        </section>
+      ) : null}
+      {submitError ? (
+        <p role="alert" className="alert">
+          {t("unitApp.saveFailed")}
+        </p>
+      ) : null}
       {edit ? null : <Stepper current={step} draft={draft} onSelect={goTo} />}
       <div className="flow-body">
         <ProgressRing draft={draft} />

@@ -167,7 +167,40 @@ export const ViewingSchema = z.looseObject({
 });
 export type Viewing = z.infer<typeof ViewingSchema>;
 
-export const LANDLORD_SCHEMA_VERSION = 3;
+const draftText = z.string().max(500);
+
+/** APF-23: the answers of an application, as typed in the three-step form. */
+export const ApplicationAnswersSchema = z.looseObject({
+  firstName: draftText.default(""),
+  lastName: draftText.default(""),
+  email: draftText.default(""),
+  phone: draftText.default(""),
+  incomeBracket: draftText.default(""),
+  street: draftText.default(""),
+  houseNumber: draftText.default(""),
+  postalCode: draftText.default(""),
+  city: draftText.default(""),
+});
+
+/** APF-23: an application submitted for one rental unit. */
+export const UnitApplicationSchema = z.looseObject({
+  id,
+  unitId: id,
+  submittedAt: z.string().min(1),
+  chosen: z.boolean().default(false),
+  answers: ApplicationAnswersSchema,
+});
+export type UnitApplication = z.infer<typeof UnitApplicationSchema>;
+
+/** APF-23: one unfinished application draft per unit. */
+export const UnitDraftSchema = z.looseObject({
+  unitId: id,
+  data: ApplicationAnswersSchema,
+  savedAt: z.string().min(1),
+});
+export type UnitDraft = z.infer<typeof UnitDraftSchema>;
+
+export const LANDLORD_SCHEMA_VERSION = 4;
 /** APF-17 wrote version 1, without unit files. APF-21 wrote version 2, without enquiries. */
 const OLDEST_READABLE_VERSION = 1;
 
@@ -222,6 +255,8 @@ export const LandlordDataSchema = z
     documents: z.array(DocumentRecordSchema).default([]),
     enquiries: z.array(EnquirySchema).default([]),
     viewings: z.array(ViewingSchema).default([]),
+    applications: z.array(UnitApplicationSchema).default([]),
+    unitDrafts: z.array(UnitDraftSchema).default([]),
   })
   .superRefine((data, ctx) => {
     const properties = new Set<string>();
@@ -248,6 +283,8 @@ export function emptyLandlordData(): LandlordData {
     documents: [],
     enquiries: [],
     viewings: [],
+    applications: [],
+    unitDrafts: [],
   };
 }
 

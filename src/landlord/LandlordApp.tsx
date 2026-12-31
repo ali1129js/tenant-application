@@ -5,6 +5,8 @@ import { landlordRepository, type LandlordRepository } from "./db";
 import { PropertyForm, PropertyView, UnitForm } from "./PropertyView";
 import { BackupPanel } from "./BackupPanel";
 import { UnitView, UnknownUnit } from "./UnitView";
+import { ApplicationFlow } from "../components/ApplicationFlow";
+import { EMPTY_DRAFT, type ApplicationDraft } from "../form/application";
 import { landlordHref, unitHref } from "./unitFile";
 import type { UnitFileFields } from "./schema";
 import {
@@ -67,9 +69,15 @@ export function LandlordApp({
   const [unitId, setUnitId] = useState(() =>
     new URLSearchParams(window.location.search).get("unit"),
   );
+  const [applyMode, setApplyMode] = useState(
+    () => new URLSearchParams(window.location.search).get("apply") === "1",
+  );
 
   useEffect(() => {
-    const onPopState = () => setUnitId(new URLSearchParams(window.location.search).get("unit"));
+    const onPopState = () => {
+      setUnitId(new URLSearchParams(window.location.search).get("unit"));
+      setApplyMode(new URLSearchParams(window.location.search).get("apply") === "1");
+    };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
@@ -203,6 +211,58 @@ export function LandlordApp({
     }
     if (!found) return <UnknownUnit onBack={backToList} />;
     const { property, unit } = found;
+    if (applyMode) {
+      const saved = state.data.unitDrafts.find((d) => d.unitId === unit.id);
+      const initialDraft: ApplicationDraft = saved
+        ? { ...EMPTY_DRAFT, ...saved.data }
+        : EMPTY_DRAFT;
+      return (
+        <ApplicationFlow
+          key={"apply-" + unit.id}
+          initialDraft={initialDraft}
+          unitScope={{
+            unitName: unit.name,
+            saveDraft: async (draft) => {
+              try {
+                const next = await repository.saveUnitDraft({
+                  unitId: unit.id,
+                  data: draft,
+                  savedAt: new Date().toISOString(),
+                });
+                setState({ status: "ready", data: next });
+                return true;
+              } catch {
+                return false;
+              }
+            },
+            clearDraft: async () => {
+              try {
+                const next = await repository.clearUnitDraft(unit.id);
+                setState({ status: "ready", data: next });
+                return true;
+              } catch {
+                return false;
+              }
+            },
+            submit: async (draft) => {
+              try {
+                const next = await repository.submitUnitApplication({
+                  id: newId(),
+                  unitId: unit.id,
+                  submittedAt: new Date().toISOString(),
+                  chosen: false,
+                  answers: draft,
+                });
+                setState({ status: "ready", data: next });
+                return true;
+              } catch {
+                return false;
+              }
+            },
+          }}
+        />
+      );
+    }
     return (
       <>
         <UnitView

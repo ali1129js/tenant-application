@@ -13,6 +13,8 @@ import type {
   ListingPosting,
   Enquiry,
   Viewing,
+  UnitApplication,
+  UnitDraft,
 } from "./schema";
 
 /** Separate from the tenant drafts in localStorage, which this module never touches. */
@@ -81,6 +83,12 @@ export interface LandlordRepository {
   deleteEnquiry(enquiryId: string): Promise<LandlordData>;
   saveViewing(viewing: Viewing): Promise<LandlordData>;
   deleteViewing(viewingId: string): Promise<LandlordData>;
+  saveUnitDraft(draft: UnitDraft): Promise<LandlordData>;
+  clearUnitDraft(unitId: string): Promise<LandlordData>;
+  /** Saves the application and only then removes that unit's draft, in one transaction. */
+  submitUnitApplication(application: UnitApplication): Promise<LandlordData>;
+  setApplicationChosen(applicationId: string, chosen: boolean): Promise<LandlordData>;
+  deleteApplication(applicationId: string): Promise<LandlordData>;
 }
 
 const LISTING_KEYS = [
@@ -685,6 +693,50 @@ export const landlordRepository: LandlordRepository = {
     return run((data) => ({
       ...data,
       viewings: data.viewings.filter((v) => v.id !== viewingId),
+    }));
+  },
+
+  saveUnitDraft(draft) {
+    return run((data) => {
+      if (!data.properties.some((p) => p.units.some((u) => u.id === draft.unitId))) {
+        throw new Error("Unknown unit");
+      }
+      const rest = data.unitDrafts.filter((d) => d.unitId !== draft.unitId);
+      return { ...data, unitDrafts: [...rest, draft] };
+    });
+  },
+
+  clearUnitDraft(unitId) {
+    return run((data) => ({
+      ...data,
+      unitDrafts: data.unitDrafts.filter((d) => d.unitId !== unitId),
+    }));
+  },
+
+  submitUnitApplication(application) {
+    return run((data) => {
+      if (!data.properties.some((p) => p.units.some((u) => u.id === application.unitId))) {
+        throw new Error("Unknown unit");
+      }
+      return {
+        ...data,
+        applications: [...data.applications, application],
+        unitDrafts: data.unitDrafts.filter((d) => d.unitId !== application.unitId),
+      };
+    });
+  },
+
+  setApplicationChosen(applicationId, chosen) {
+    return run((data) => ({
+      ...data,
+      applications: data.applications.map((a) => (a.id === applicationId ? { ...a, chosen } : a)),
+    }));
+  },
+
+  deleteApplication(applicationId) {
+    return run((data) => ({
+      ...data,
+      applications: data.applications.filter((a) => a.id !== applicationId),
     }));
   },
 
