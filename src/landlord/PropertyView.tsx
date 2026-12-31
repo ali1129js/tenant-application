@@ -19,6 +19,8 @@ import type { I18n } from "../i18n/strings";
 import type { LandlordRepository } from "./db";
 import { DocumentsPanel } from "./DocumentsPanel";
 import { CostsPanel } from "./CostsPanel";
+import { AttachmentsPanel } from "./AttachmentsPanel";
+import { InventoryPanel } from "./InventoryPanel";
 import { EnergyPanel } from "./ListingPanel";
 import type { DocumentRecord, LandlordData } from "./schema";
 import { FormField } from "../components/FormField";
@@ -560,6 +562,24 @@ export function PropertyView({
       ) : null}
       {landlordData && repository && onDataChange ? (
         <CostsPanel
+          property={property}
+          data={landlordData}
+          repository={repository}
+          onDataChange={onDataChange}
+        />
+      ) : null}
+
+      {landlordData && repository && onDataChange ? (
+        <AttachmentsPanel
+          property={property}
+          data={landlordData}
+          repository={repository}
+          onDataChange={onDataChange}
+        />
+      ) : null}
+
+      {landlordData && repository && onDataChange ? (
+        <InventoryPanel
           property={property}
           data={landlordData}
           repository={repository}

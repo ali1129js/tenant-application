@@ -188,7 +188,13 @@ export function brokenReferences(data: LandlordData): string[] {
   const brokenSigned = data.tenancies
     .filter((t) => t.signedContractDocumentId !== null && !docs.has(t.signedContractDocumentId))
     .map((t) => t.signedContractDocumentId as string);
-  return [...brokenDocs, ...brokenSigned];
+  const brokenAtts = data.propertyAttachments
+    .filter((a) => a.documentId !== null && !docs.has(a.documentId))
+    .map((a) => a.documentId as string);
+  const brokenInv = data.inventoryItems
+    .filter((i) => i.photoDocumentId !== null && !docs.has(i.photoDocumentId))
+    .map((i) => i.photoDocumentId as string);
+  return [...brokenDocs, ...brokenSigned, ...brokenAtts, ...brokenInv];
 }
 
 /**

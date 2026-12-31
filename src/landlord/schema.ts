@@ -232,6 +232,68 @@ export function emptyLandlordProfile(): LandlordProfile {
   return LandlordProfileSchema.parse({});
 }
 
+/** APF-27: suggested reusable attachment types at property level. */
+export const ATTACHMENT_TYPES = [
+  "house_rules",
+  "termination_info",
+  "cleaning",
+  "energy_costs",
+  "waste_separation",
+  "water_limescale",
+  "nebenkosten",
+  "comparative_rents",
+  "inventory",
+  "other",
+] as const;
+export const AttachmentTypeSchema = z.enum(ATTACHMENT_TYPES);
+export type AttachmentType = z.infer<typeof AttachmentTypeSchema>;
+
+export const PropertyAttachmentSchema = z.looseObject({
+  id,
+  propertyId: id,
+  type: AttachmentTypeSchema.default("other"),
+  title: text,
+  source: z.enum(["text", "file"]).default("text"),
+  bodyText: z.string().trim().max(20000).default(""),
+  documentId: id.nullable().default(null),
+  updatedAt: z.string().min(1),
+});
+export type PropertyAttachment = z.infer<typeof PropertyAttachmentSchema>;
+
+export const InventoryItemSchema = z.looseObject({
+  id,
+  propertyId: id,
+  /** null means shared area of the property; otherwise the unit or room this item belongs to. */
+  unitId: id.nullable().default(null),
+  scope: z.enum(["unit", "shared"]).default("unit"),
+  name: text,
+  quantity: z.number().int().min(1).max(999).default(1),
+  condition: z.string().trim().max(500).default(""),
+  photoDocumentId: id.nullable().default(null),
+});
+export type InventoryItem = z.infer<typeof InventoryItemSchema>;
+
+export const TenancyAttachmentSelectionSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("property"), attachmentId: id }),
+  z.object({ kind: z.literal("generated_nebenkosten") }),
+  z.object({ kind: z.literal("generated_inventory") }),
+]);
+export type TenancyAttachmentSelection = z.infer<typeof TenancyAttachmentSelectionSchema>;
+
+export const ContractAttachmentSnapshotSchema = z.looseObject({
+  number: z.number().int().positive(),
+  kind: z.enum(["property", "generated_nebenkosten", "generated_inventory"]),
+  type: AttachmentTypeSchema.default("other"),
+  titleDe: z.string().min(1),
+  titleEn: z.string().min(1),
+  source: z.enum(["text", "file", "generated"]),
+  bodyDe: z.string().default(""),
+  bodyEn: z.string().default(""),
+  fileName: z.string().default(""),
+  documentId: id.nullable().default(null),
+});
+export type ContractAttachmentSnapshot = z.infer<typeof ContractAttachmentSnapshotSchema>;
+
 export const ContractClauseSchema = z.looseObject({
   heading: z.string().min(1),
   body: z.string(),
@@ -291,6 +353,7 @@ export const ContractSnapshotSchema = z.looseObject({
   }),
   clausesDe: z.array(ContractClauseSchema),
   clausesEn: z.array(ContractClauseSchema),
+  attachments: z.array(ContractAttachmentSnapshotSchema).default([]),
 });
 export type ContractSnapshot = z.infer<typeof ContractSnapshotSchema>;
 
@@ -318,6 +381,7 @@ export const TenancySchema = z.looseObject({
   parkingIncluded: z.boolean().default(false),
   contractTemplate: ContractTemplateIdSchema.optional(),
   individualAgreements: z.string().trim().max(5000).default(""),
+  selectedAttachments: z.array(TenancyAttachmentSelectionSchema).default([]),
   contractSnapshot: ContractSnapshotSchema.nullable().default(null),
   signedContractDocumentId: id.nullable().default(null),
   status: z.enum(["draft", "final"]).default("draft"),
@@ -337,7 +401,7 @@ export const CostBillSchema = z.looseObject({
 });
 export type CostBill = z.infer<typeof CostBillSchema>;
 
-export const LANDLORD_SCHEMA_VERSION = 7;
+export const LANDLORD_SCHEMA_VERSION = 8;
 /** APF-17 wrote version 1, without unit files. APF-21 wrote version 2, without enquiries. APF-24 wrote version 5 with tenancies. */
 const OLDEST_READABLE_VERSION = 1;
 
@@ -397,6 +461,8 @@ export const LandlordDataSchema = z
     unitDrafts: z.array(UnitDraftSchema).default([]),
     tenancies: z.array(TenancySchema).default([]),
     costBills: z.array(CostBillSchema).default([]),
+    propertyAttachments: z.array(PropertyAttachmentSchema).default([]),
+    inventoryItems: z.array(InventoryItemSchema).default([]),
   })
   .superRefine((data, ctx) => {
     const properties = new Set<string>();
@@ -428,6 +494,8 @@ export function emptyLandlordData(): LandlordData {
     unitDrafts: [],
     tenancies: [],
     costBills: [],
+    propertyAttachments: [],
+    inventoryItems: [],
   };
 }
 

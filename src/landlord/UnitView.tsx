@@ -5,6 +5,7 @@ import { ListingPanel } from "./ListingPanel";
 import { EnquiriesPanel } from "./EnquiriesPanel";
 import { ApplicationsPanel } from "./ApplicationsPanel";
 import { TenancyPanel } from "./TenancyPanel";
+import { InventoryPanel } from "./InventoryPanel";
 import type { DocumentRecord, LandlordData } from "./schema";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useI18n } from "../i18n/useI18n";
@@ -412,6 +413,16 @@ export function UnitView({
 
       {landlordData && repository && onDataChange ? (
         <TenancyPanel
+          unit={unit}
+          data={landlordData}
+          repository={repository}
+          onDataChange={onDataChange}
+        />
+      ) : null}
+
+      {landlordData && repository && onDataChange ? (
+        <InventoryPanel
+          property={property}
           unit={unit}
           data={landlordData}
           repository={repository}

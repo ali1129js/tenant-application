@@ -12,7 +12,7 @@ import {
   type Tenancy,
   type Unit,
 } from "./schema";
-import { defaultTemplateForUnit } from "./contract";
+import { defaultTemplateForUnit, findMissingAttachments } from "./contract";
 import { ContractPanel } from "./ContractPanel";
 import { FormField } from "../components/FormField";
 
@@ -58,6 +58,7 @@ function blankTenancy(
     parkingIncluded: false,
     contractTemplate: defaultTemplateForUnit(unit),
     individualAgreements: "",
+    selectedAttachments: [],
     contractSnapshot: null,
     signedContractDocumentId: null,
     status: "draft",
@@ -410,6 +411,7 @@ export function TenancyPanel({
       ) : null}
       <TenancyList
         title={text("Drafts", "Entwürfe")}
+        data={data}
         items={drafts}
         onEdit={setDraft}
         onContract={setContractTenancyId}
@@ -419,6 +421,7 @@ export function TenancyPanel({
       />
       <TenancyList
         title={text("Current tenancies", "Aktuelle Mietverhältnisse")}
+        data={data}
         items={current}
         onEdit={setDraft}
         onContract={setContractTenancyId}
@@ -428,6 +431,7 @@ export function TenancyPanel({
       />
       <TenancyList
         title={text("Earlier tenancies", "Frühere Mietverhältnisse")}
+        data={data}
         items={earlier}
         onEdit={setDraft}
         onContract={setContractTenancyId}
@@ -455,6 +459,7 @@ export function TenancyPanel({
 
 function TenancyList({
   title,
+  data,
   items,
   onEdit,
   onContract,
@@ -463,6 +468,7 @@ function TenancyList({
   text,
 }: {
   title: string;
+  data: LandlordData;
   items: Tenancy[];
   onEdit: (tenancy: Tenancy) => void;
   onContract: (id: string) => void;
@@ -490,9 +496,16 @@ function TenancyList({
               {text("Contract", "Vertrag")}
             </button>
             {item.status === "draft" ? (
-              <button type="button" className="btn" onClick={() => onFinalise(item.id)}>
-                {text("Finalise", "Abschließen")}
-              </button>
+              <>
+                {findMissingAttachments(data, item).length > 0 ? (
+                  <span className="field-error" role="alert">
+                    {text("Missing selected attachment(s)", "Ausgewählte Anlage(n) fehlen")}
+                  </span>
+                ) : null}
+                <button type="button" className="btn" onClick={() => onFinalise(item.id)}>
+                  {text("Finalise", "Abschließen")}
+                </button>
+              </>
             ) : (
               <FormField label={text("End date", "Ende")}>
                 <input

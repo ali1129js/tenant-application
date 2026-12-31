@@ -7,6 +7,7 @@ import {
   CONTRACT_DISCLAIMER,
   CONTRACT_LANGUAGE_NOTICE,
   buildContractSnapshot,
+  findMissingAttachments,
   findPropertyAndUnit,
   validateContractInput,
   type ContractMissingField,
@@ -19,6 +20,7 @@ import {
   type LandlordData,
   type LandlordProfile,
   type Tenancy,
+  type TenancyAttachmentSelection,
 } from "./schema";
 
 /** APF-28: Landlord profile entered once and reused across rental contracts. */
@@ -189,6 +191,19 @@ export function LandlordProfilePanel({
   );
 }
 
+function missingAttachmentReason(
+  reason: "deleted" | "empty_text" | "missing_file" | "empty_inventory",
+  t: (key: string) => string,
+): string {
+  const map = {
+    deleted: t("attachments.missing.deleted"),
+    empty_text: t("attachments.missing.empty_text"),
+    missing_file: t("attachments.missing.missing_file"),
+    empty_inventory: t("attachments.missing.empty_inventory"),
+  };
+  return map[reason];
+}
+
 function missingLabel(field: ContractMissingField, t: (key: string) => string): string {
   const map: Record<ContractMissingField, string> = {
     landlordName: t("contract.missing.landlordName"),
@@ -242,6 +257,56 @@ export function ContractPanel({
   const isFinal = tenancy.status === "final";
   const needsRetroactive = isFinal && tenancy.contractSnapshot === null;
   const located = findPropertyAndUnit(data, tenancy.unitId);
+
+  const propertyAttachments = located
+    ? data.propertyAttachments.filter((a) => a.propertyId === located.property.id)
+    : [];
+  const missingAttachments = isFinal ? [] : findMissingAttachments(data, tenancy);
+
+  function selectionKey(sel: TenancyAttachmentSelection): string {
+    return sel.kind === "property" ? `prop:${sel.attachmentId}` : sel.kind;
+  }
+
+  function isSelected(sel: TenancyAttachmentSelection): boolean {
+    const key = selectionKey(sel);
+    return tenancy.selectedAttachments.some((s) => selectionKey(s) === key);
+  }
+
+  async function toggleSelection(sel: TenancyAttachmentSelection) {
+    if (isFinal) return;
+    const key = selectionKey(sel);
+    const next = isSelected(sel)
+      ? tenancy.selectedAttachments.filter((s) => selectionKey(s) !== key)
+      : [...tenancy.selectedAttachments, sel];
+    setBusy(true);
+    setError(null);
+    try {
+      onDataChange(await repository.setTenancyAttachments(tenancy.id, next));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : t("landlord.saveError"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function moveSelection(index: number, direction: -1 | 1) {
+    if (isFinal) return;
+    const target = index + direction;
+    if (target < 0 || target >= tenancy.selectedAttachments.length) return;
+    const next = [...tenancy.selectedAttachments];
+    const [moved] = next.splice(index, 1);
+    if (!moved) return;
+    next.splice(target, 0, moved);
+    setBusy(true);
+    setError(null);
+    try {
+      onDataChange(await repository.setTenancyAttachments(tenancy.id, next));
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : t("landlord.saveError"));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const missing =
     isFinal && tenancy.contractSnapshot !== null ? [] : validateContractInput(data, tenancy);
@@ -373,6 +438,96 @@ export function ContractPanel({
         </div>
       ) : null}
 
+      {!isFinal ? (
+        <div className="contract-notice no-print">
+          <h5>{t("attachments.selectTitle")}</h5>
+          <p className="field-hint">{t("attachments.selectHint")}</p>
+          <div className="landlord-choices">
+            <label className="landlord-check">
+              <input
+                type="checkbox"
+                checked={isSelected({ kind: "generated_nebenkosten" })}
+                disabled={busy}
+                onChange={() => void toggleSelection({ kind: "generated_nebenkosten" })}
+              />
+              {t("attachments.generatedNebenkosten")}
+            </label>
+            <label className="landlord-check">
+              <input
+                type="checkbox"
+                checked={isSelected({ kind: "generated_inventory" })}
+                disabled={busy}
+                onChange={() => void toggleSelection({ kind: "generated_inventory" })}
+              />
+              {t("attachments.generatedInventory")}
+            </label>
+            {propertyAttachments.map((att) => (
+              <label key={att.id} className="landlord-check">
+                <input
+                  type="checkbox"
+                  checked={isSelected({ kind: "property", attachmentId: att.id })}
+                  disabled={busy}
+                  onChange={() => void toggleSelection({ kind: "property", attachmentId: att.id })}
+                />
+                {att.title}
+              </label>
+            ))}
+          </div>
+          {tenancy.selectedAttachments.length > 0 ? (
+            <ol className="landlord-list">
+              {tenancy.selectedAttachments.map((sel, index) => {
+                const label =
+                  sel.kind === "generated_nebenkosten"
+                    ? t("attachments.generatedNebenkosten")
+                    : sel.kind === "generated_inventory"
+                      ? t("attachments.generatedInventory")
+                      : (propertyAttachments.find((a) => a.id === sel.attachmentId)?.title ??
+                        sel.attachmentId);
+                return (
+                  <li key={selectionKey(sel)}>
+                    <strong>
+                      {t("attachments.itemPrefix")} {index + 1}:
+                    </strong>{" "}
+                    {label}{" "}
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={busy || index === 0}
+                      onClick={() => void moveSelection(index, -1)}
+                    >
+                      {t("attachments.moveUp")}
+                    </button>{" "}
+                    <button
+                      type="button"
+                      className="btn"
+                      disabled={busy || index === tenancy.selectedAttachments.length - 1}
+                      onClick={() => void moveSelection(index, 1)}
+                    >
+                      {t("attachments.moveDown")}
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : null}
+        </div>
+      ) : null}
+
+      {missingAttachments.length > 0 ? (
+        <div className="contract-missing no-print" role="alert">
+          <p>
+            <strong>{t("attachments.missingTitle")}</strong>
+          </p>
+          <ul>
+            {missingAttachments.map((w, idx) => (
+              <li key={idx}>
+                {w.title}: {missingAttachmentReason(w.reason, t)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       {missing.length > 0 ? (
         <div className="contract-missing no-print" role="alert">
           <p>
@@ -442,6 +597,38 @@ export function ContractPanel({
                 </section>
               ))}
             </div>
+
+            {snapshot.attachments && snapshot.attachments.length > 0 ? (
+              <section className="contract-clause">
+                <h4>{docLang === "de" ? "Anlagen zum Mietvertrag" : "Contract Attachments"}</h4>
+                <ol>
+                  {snapshot.attachments.map((att) => (
+                    <li key={att.number}>
+                      <strong>
+                        {docLang === "de" ? `Anlage ${att.number}` : `Attachment ${att.number}`}:{" "}
+                        {docLang === "de" ? att.titleDe : att.titleEn}
+                      </strong>
+                      {att.source === "file" && att.fileName ? ` (${att.fileName})` : ""}
+                    </li>
+                  ))}
+                </ol>
+                {snapshot.attachments
+                  .filter((att) => (docLang === "de" ? att.bodyDe : att.bodyEn).trim().length > 0)
+                  .map((att) => (
+                    <div key={"body-" + att.number} className="contract-clause">
+                      <h5>
+                        {docLang === "de" ? `Anlage ${att.number}` : `Attachment ${att.number}`}:{" "}
+                        {docLang === "de" ? att.titleDe : att.titleEn}
+                      </h5>
+                      {(docLang === "de" ? att.bodyDe : att.bodyEn)
+                        .split("\n")
+                        .map((line, lineIdx) => (
+                          <p key={lineIdx}>{line}</p>
+                        ))}
+                    </div>
+                  ))}
+              </section>
+            ) : null}
 
             <div className="contract-signatures">
               <div className="contract-sig-box">

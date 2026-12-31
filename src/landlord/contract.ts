@@ -2,12 +2,15 @@ import templateData from "../data/contract-templates.json";
 import { formatDay } from "../lib/dates";
 import { monthlyTotalCents } from "./occupancy";
 import type {
+  ContractAttachmentSnapshot,
   ContractClause,
   ContractSnapshot,
   ContractTemplateId,
+  InventoryItem,
   LandlordData,
   Property,
   Tenancy,
+  TenancyAttachmentSelection,
   Unit,
 } from "./schema";
 
@@ -398,5 +401,186 @@ export function buildContractSnapshot(
     ...base,
     clausesDe: buildClauses("de", base),
     clausesEn: buildClauses("en", base),
+    attachments: buildAttachmentSnapshots(data, property, unit, tenancy),
   };
+}
+export interface MissingAttachmentWarning {
+  selection: TenancyAttachmentSelection;
+  reason: "deleted" | "empty_text" | "missing_file" | "empty_inventory";
+  title: string;
+}
+
+/** Inventory items relevant for a unit: private items of that unit (or its child rooms for an apartment) and shared items of the property/parent apartment. */
+export function inventoryForUnit(
+  data: LandlordData,
+  property: Property,
+  unit: Unit,
+): { privateItems: InventoryItem[]; sharedItems: InventoryItem[] } {
+  const childIds = new Set(property.units.filter((u) => u.parentId === unit.id).map((u) => u.id));
+  const relevantPrivateIds = new Set([unit.id, ...childIds]);
+  const propItems = data.inventoryItems.filter((item) => item.propertyId === property.id);
+  const privateItems = propItems.filter(
+    (item) => item.scope === "unit" && item.unitId !== null && relevantPrivateIds.has(item.unitId),
+  );
+  const sharedItems = propItems.filter(
+    (item) =>
+      item.scope === "shared" &&
+      (item.unitId === null || item.unitId === unit.id || item.unitId === unit.parentId),
+  );
+  return { privateItems, sharedItems };
+}
+
+/** Generates the Nebenkosten & deposit attachment directly from the contract fields so values cannot differ. */
+export function buildNebenkostenAttachmentBody(
+  lang: "de" | "en",
+  unit: Pick<Unit, "nebenkostenKind">,
+  tenancy: Pick<
+    Tenancy,
+    | "rentCents"
+    | "nebenkostenCents"
+    | "depositKind"
+    | "depositCents"
+    | "paymentDueDay"
+    | "includedNebenkosten"
+  >,
+): string {
+  const de = lang === "de";
+  const total = monthlyTotalCents(tenancy.rentCents, tenancy.nebenkostenCents);
+  const depositLine =
+    tenancy.depositKind === "none"
+      ? de
+        ? "Kaution: Keine Kaution vereinbart"
+        : "Security deposit: None"
+      : tenancy.depositKind === "fixed"
+        ? `${de ? "Kaution" : "Security deposit"}: ${formatCents(tenancy.depositCents, lang)}`
+        : de
+          ? "Kaution: Noch zu vereinbaren"
+          : "Security deposit: To be agreed";
+  const lines = [
+    `${de ? "Kaltmiete (monatlich)" : "Base rent (monthly)"}: ${formatCents(tenancy.rentCents, lang)}`,
+    `${de ? "Nebenkosten" : "Nebenkosten"} (${nebenkostenLabel(unit.nebenkostenKind, lang)}): ${formatCents(tenancy.nebenkostenCents, lang)}`,
+    `${de ? "Monatliche Gesamtmiete" : "Monthly total"}: ${formatCents(total, lang)}`,
+    depositLine,
+    de
+      ? `Fälligkeit: bis zum ${tenancy.paymentDueDay}. Werktag monatlich im Voraus`
+      : `Payment due: business day ${tenancy.paymentDueDay} monthly in advance`,
+  ];
+  if (tenancy.includedNebenkosten.trim()) {
+    lines.push(
+      `${de ? "Enthaltene Betriebskosten" : "Included operating costs"}: ${tenancy.includedNebenkosten.trim()}`,
+    );
+  }
+  return lines.join("\n");
+}
+
+function formatInventoryBody(
+  lang: "de" | "en",
+  privateItems: InventoryItem[],
+  sharedItems: InventoryItem[],
+): string {
+  const de = lang === "de";
+  const lines: string[] = [];
+  const fmt = (item: InventoryItem) =>
+    `- ${item.quantity}x ${item.name}${item.condition ? ` (${item.condition})` : ""}`;
+  if (privateItems.length > 0) {
+    lines.push(de ? "Privater Bereich / Einheit:" : "Private room / unit:");
+    privateItems.forEach((item) => lines.push(fmt(item)));
+  }
+  if (sharedItems.length > 0) {
+    lines.push(de ? "Gemeinschaftsflächen:" : "Shared areas:");
+    sharedItems.forEach((item) => lines.push(fmt(item)));
+  }
+  if (lines.length === 0) {
+    lines.push(de ? "Kein Inventar hinterlegt." : "No inventory items recorded.");
+  }
+  return lines.join("\n");
+}
+
+/** Warns about any selected contract attachments that are missing or empty before finalising. */
+export function findMissingAttachments(
+  data: LandlordData,
+  tenancy: Tenancy,
+): MissingAttachmentWarning[] {
+  const warnings: MissingAttachmentWarning[] = [];
+  const located = findPropertyAndUnit(data, tenancy.unitId);
+  for (const sel of tenancy.selectedAttachments) {
+    if (sel.kind === "property") {
+      const att = data.propertyAttachments.find((a) => a.id === sel.attachmentId);
+      if (!att) {
+        warnings.push({ selection: sel, reason: "deleted", title: sel.attachmentId });
+      } else if (att.source === "text" && !att.bodyText.trim()) {
+        warnings.push({ selection: sel, reason: "empty_text", title: att.title });
+      } else if (
+        att.source === "file" &&
+        (!att.documentId || !data.documents.some((d) => d.id === att.documentId))
+      ) {
+        warnings.push({ selection: sel, reason: "missing_file", title: att.title });
+      }
+    } else if (sel.kind === "generated_inventory" && located) {
+      const { privateItems, sharedItems } = inventoryForUnit(data, located.property, located.unit);
+      if (privateItems.length === 0 && sharedItems.length === 0) {
+        warnings.push({ selection: sel, reason: "empty_inventory", title: "Inventory" });
+      }
+    }
+  }
+  return warnings;
+}
+
+export function buildAttachmentSnapshots(
+  data: LandlordData,
+  property: Property,
+  unit: Unit,
+  tenancy: Tenancy,
+): ContractAttachmentSnapshot[] {
+  const snapshots: ContractAttachmentSnapshot[] = [];
+  let num = 1;
+  for (const sel of tenancy.selectedAttachments) {
+    if (sel.kind === "property") {
+      const att = data.propertyAttachments.find((a) => a.id === sel.attachmentId);
+      if (!att) continue;
+      const doc = att.documentId
+        ? (data.documents.find((d) => d.id === att.documentId) ?? null)
+        : null;
+      snapshots.push({
+        number: num++,
+        kind: "property",
+        type: att.type,
+        titleDe: att.title,
+        titleEn: att.title,
+        source: att.source,
+        bodyDe: att.source === "text" ? att.bodyText : "",
+        bodyEn: att.source === "text" ? att.bodyText : "",
+        fileName: doc?.name ?? "",
+        documentId: doc?.id ?? null,
+      });
+    } else if (sel.kind === "generated_nebenkosten") {
+      snapshots.push({
+        number: num++,
+        kind: "generated_nebenkosten",
+        type: "nebenkosten",
+        titleDe: "Nebenkosten- und Kautionsübersicht",
+        titleEn: "Nebenkosten and Security Deposit Summary",
+        source: "generated",
+        bodyDe: buildNebenkostenAttachmentBody("de", unit, tenancy),
+        bodyEn: buildNebenkostenAttachmentBody("en", unit, tenancy),
+        fileName: "",
+        documentId: null,
+      });
+    } else if (sel.kind === "generated_inventory") {
+      const { privateItems, sharedItems } = inventoryForUnit(data, property, unit);
+      snapshots.push({
+        number: num++,
+        kind: "generated_inventory",
+        type: "inventory",
+        titleDe: "Inventarliste",
+        titleEn: "Inventory List",
+        source: "generated",
+        bodyDe: formatInventoryBody("de", privateItems, sharedItems),
+        bodyEn: formatInventoryBody("en", privateItems, sharedItems),
+        fileName: "",
+        documentId: null,
+      });
+    }
+  }
+  return snapshots;
 }

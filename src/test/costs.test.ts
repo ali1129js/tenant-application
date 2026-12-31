@@ -57,6 +57,7 @@ function tenancy(over: Partial<Tenancy> & Pick<Tenancy, "id" | "unitId" | "tenan
     includedNebenkosten: "",
     parkingIncluded: false,
     individualAgreements: "",
+    selectedAttachments: [],
     contractSnapshot: null,
     signedContractDocumentId: null,
     status: "final",

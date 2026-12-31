@@ -2,7 +2,9 @@ import {
   DocumentRecordSchema,
   emptyLandlordData,
   LandlordDataSchema,
+  InventoryItemSchema,
   LandlordProfileSchema,
+  PropertyAttachmentSchema,
   PropertySchema,
   readLandlordData,
 } from "./schema";
@@ -18,7 +20,10 @@ import type {
   DocumentOwnerType,
   DocumentRecord,
   LandlordData,
+  InventoryItem,
   LandlordProfile,
+  PropertyAttachment,
+  TenancyAttachmentSelection,
   Property,
   PropertyFields,
   Unit,
@@ -120,6 +125,20 @@ export interface LandlordRepository {
     blob: Blob,
   ): Promise<LandlordData>;
   removeSignedContract(tenancyId: string): Promise<LandlordData>;
+  savePropertyAttachment(
+    attachment: PropertyAttachment,
+    file?: { record: DocumentRecord; blob: Blob },
+  ): Promise<LandlordData>;
+  deletePropertyAttachment(attachmentId: string): Promise<LandlordData>;
+  saveInventoryItem(
+    item: InventoryItem,
+    photo?: { record: DocumentRecord; blob: Blob },
+  ): Promise<LandlordData>;
+  deleteInventoryItem(itemId: string): Promise<LandlordData>;
+  setTenancyAttachments(
+    tenancyId: string,
+    selections: TenancyAttachmentSelection[],
+  ): Promise<LandlordData>;
 }
 
 const LISTING_KEYS = [
@@ -1053,6 +1072,266 @@ export const landlordRepository: LandlordRepository = {
     } finally {
       db.close();
     }
+  },
+  async savePropertyAttachment(attachment, file) {
+    const parsed = PropertyAttachmentSchema.parse(attachment);
+    const safeRecord = file
+      ? DocumentRecordSchema.parse({
+          ...file.record,
+          category: "contract_attachment",
+          isListingPhoto: false,
+          isCover: false,
+        })
+      : null;
+    const storedBlob = file ? await toStoredBlob(file.blob) : null;
+    const db = await openDatabase();
+    try {
+      return await new Promise<LandlordData>((resolve, reject) => {
+        let result: LandlordData | undefined;
+        let failure: unknown;
+        const tx = db.transaction([STORE, BLOBS_STORE], "readwrite");
+        const store = tx.objectStore(STORE);
+        const blobStore = tx.objectStore(BLOBS_STORE);
+        const getReq = store.get(KEY);
+        getReq.onsuccess = () => {
+          try {
+            const current = readLandlordData(getReq.result as unknown);
+            if (!current.properties.some((p) => p.id === parsed.propertyId)) {
+              throw new Error("Unknown property");
+            }
+            const existing = current.propertyAttachments.find((a) => a.id === parsed.id);
+            let docs = current.documents;
+            let nextDocId = parsed.documentId;
+            if (safeRecord && storedBlob) {
+              if (existing?.documentId && existing.documentId !== safeRecord.id) {
+                blobStore.delete(existing.documentId);
+                docs = docs.filter((d) => d.id !== existing.documentId);
+              }
+              blobStore.put(storedBlob, safeRecord.id);
+              docs = [...docs.filter((d) => d.id !== safeRecord.id), safeRecord];
+              nextDocId = safeRecord.id;
+            }
+            const finalAtt: PropertyAttachment = { ...parsed, documentId: nextDocId };
+            const others = current.propertyAttachments.filter((a) => a.id !== finalAtt.id);
+            const next = LandlordDataSchema.parse({
+              ...current,
+              documents: docs,
+              propertyAttachments: [...others, finalAtt],
+            });
+            result = next;
+            store.put(next, KEY);
+            markChanged(store);
+          } catch (error) {
+            failure = error;
+            tx.abort();
+          }
+        };
+        getReq.onerror = () => {
+          failure = getReq.error;
+          tx.abort();
+        };
+        tx.oncomplete = () => {
+          if (result) resolve(result);
+          else reject(new Error("IndexedDB transaction produced no data"));
+        };
+        tx.onabort = () =>
+          reject(
+            failure instanceof Error
+              ? failure
+              : (tx.error ?? new Error("IndexedDB transaction aborted")),
+          );
+      });
+    } finally {
+      db.close();
+    }
+  },
+
+  async deletePropertyAttachment(attachmentId) {
+    const db = await openDatabase();
+    try {
+      return await new Promise<LandlordData>((resolve, reject) => {
+        let result: LandlordData | undefined;
+        let failure: unknown;
+        const tx = db.transaction([STORE, BLOBS_STORE], "readwrite");
+        const store = tx.objectStore(STORE);
+        const blobStore = tx.objectStore(BLOBS_STORE);
+        const getReq = store.get(KEY);
+        getReq.onsuccess = () => {
+          try {
+            const current = readLandlordData(getReq.result as unknown);
+            const existing = current.propertyAttachments.find((a) => a.id === attachmentId);
+            if (existing?.documentId) blobStore.delete(existing.documentId);
+            const next = LandlordDataSchema.parse({
+              ...current,
+              documents: existing?.documentId
+                ? current.documents.filter((d) => d.id !== existing.documentId)
+                : current.documents,
+              propertyAttachments: current.propertyAttachments.filter((a) => a.id !== attachmentId),
+            });
+            result = next;
+            store.put(next, KEY);
+            markChanged(store);
+          } catch (error) {
+            failure = error;
+            tx.abort();
+          }
+        };
+        getReq.onerror = () => {
+          failure = getReq.error;
+          tx.abort();
+        };
+        tx.oncomplete = () => {
+          if (result) resolve(result);
+          else reject(new Error("IndexedDB transaction produced no data"));
+        };
+        tx.onabort = () =>
+          reject(
+            failure instanceof Error
+              ? failure
+              : (tx.error ?? new Error("IndexedDB transaction aborted")),
+          );
+      });
+    } finally {
+      db.close();
+    }
+  },
+
+  async saveInventoryItem(item, photo) {
+    const parsed = InventoryItemSchema.parse(item);
+    const safeRecord = photo
+      ? DocumentRecordSchema.parse({
+          ...photo.record,
+          category: "inventory",
+          isListingPhoto: false,
+          isCover: false,
+        })
+      : null;
+    const storedBlob = photo ? await toStoredBlob(photo.blob) : null;
+    const db = await openDatabase();
+    try {
+      return await new Promise<LandlordData>((resolve, reject) => {
+        let result: LandlordData | undefined;
+        let failure: unknown;
+        const tx = db.transaction([STORE, BLOBS_STORE], "readwrite");
+        const store = tx.objectStore(STORE);
+        const blobStore = tx.objectStore(BLOBS_STORE);
+        const getReq = store.get(KEY);
+        getReq.onsuccess = () => {
+          try {
+            const current = readLandlordData(getReq.result as unknown);
+            if (!current.properties.some((p) => p.id === parsed.propertyId)) {
+              throw new Error("Unknown property");
+            }
+            const existing = current.inventoryItems.find((i) => i.id === parsed.id);
+            let docs = current.documents;
+            let nextPhotoId = parsed.photoDocumentId;
+            if (safeRecord && storedBlob) {
+              if (existing?.photoDocumentId && existing.photoDocumentId !== safeRecord.id) {
+                blobStore.delete(existing.photoDocumentId);
+                docs = docs.filter((d) => d.id !== existing.photoDocumentId);
+              }
+              blobStore.put(storedBlob, safeRecord.id);
+              docs = [...docs.filter((d) => d.id !== safeRecord.id), safeRecord];
+              nextPhotoId = safeRecord.id;
+            }
+            const finalItem: InventoryItem = { ...parsed, photoDocumentId: nextPhotoId };
+            const others = current.inventoryItems.filter((i) => i.id !== finalItem.id);
+            const next = LandlordDataSchema.parse({
+              ...current,
+              documents: docs,
+              inventoryItems: [...others, finalItem],
+            });
+            result = next;
+            store.put(next, KEY);
+            markChanged(store);
+          } catch (error) {
+            failure = error;
+            tx.abort();
+          }
+        };
+        getReq.onerror = () => {
+          failure = getReq.error;
+          tx.abort();
+        };
+        tx.oncomplete = () => {
+          if (result) resolve(result);
+          else reject(new Error("IndexedDB transaction produced no data"));
+        };
+        tx.onabort = () =>
+          reject(
+            failure instanceof Error
+              ? failure
+              : (tx.error ?? new Error("IndexedDB transaction aborted")),
+          );
+      });
+    } finally {
+      db.close();
+    }
+  },
+
+  async deleteInventoryItem(itemId) {
+    const db = await openDatabase();
+    try {
+      return await new Promise<LandlordData>((resolve, reject) => {
+        let result: LandlordData | undefined;
+        let failure: unknown;
+        const tx = db.transaction([STORE, BLOBS_STORE], "readwrite");
+        const store = tx.objectStore(STORE);
+        const blobStore = tx.objectStore(BLOBS_STORE);
+        const getReq = store.get(KEY);
+        getReq.onsuccess = () => {
+          try {
+            const current = readLandlordData(getReq.result as unknown);
+            const existing = current.inventoryItems.find((i) => i.id === itemId);
+            if (existing?.photoDocumentId) blobStore.delete(existing.photoDocumentId);
+            const next = LandlordDataSchema.parse({
+              ...current,
+              documents: existing?.photoDocumentId
+                ? current.documents.filter((d) => d.id !== existing.photoDocumentId)
+                : current.documents,
+              inventoryItems: current.inventoryItems.filter((i) => i.id !== itemId),
+            });
+            result = next;
+            store.put(next, KEY);
+            markChanged(store);
+          } catch (error) {
+            failure = error;
+            tx.abort();
+          }
+        };
+        getReq.onerror = () => {
+          failure = getReq.error;
+          tx.abort();
+        };
+        tx.oncomplete = () => {
+          if (result) resolve(result);
+          else reject(new Error("IndexedDB transaction produced no data"));
+        };
+        tx.onabort = () =>
+          reject(
+            failure instanceof Error
+              ? failure
+              : (tx.error ?? new Error("IndexedDB transaction aborted")),
+          );
+      });
+    } finally {
+      db.close();
+    }
+  },
+
+  setTenancyAttachments(tenancyId, selections) {
+    return run((data) => {
+      const tenancy = data.tenancies.find((t) => t.id === tenancyId);
+      if (!tenancy) throw new Error("Unknown tenancy");
+      if (tenancy.status === "final")
+        throw new Error("Finalised tenancy cannot change attachments");
+      return {
+        ...data,
+        tenancies: data.tenancies.map((t) =>
+          t.id === tenancyId ? { ...t, selectedAttachments: selections } : t,
+        ),
+      };
+    });
   },
 };
 
