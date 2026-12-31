@@ -343,6 +343,7 @@ export function LandlordApp({
                 onEditUnit={(unit) => open({ kind: "unit", propertyId: property.id, unit })}
                 onOpenUnit={openUnit}
                 documents={state.data.documents}
+                landlordData={state.data}
                 repository={repository}
                 onDataChange={(data) => setState({ status: "ready", data })}
               >

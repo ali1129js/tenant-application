@@ -230,7 +230,19 @@ export const TenancySchema = z.looseObject({
 });
 export type Tenancy = z.infer<typeof TenancySchema>;
 
-export const LANDLORD_SCHEMA_VERSION = 5;
+export const CostBillSchema = z.looseObject({
+  id,
+  propertyId: id,
+  category: z.string().trim().min(1).max(80),
+  amountCents: z.number().int().nonnegative(),
+  periodStart: day,
+  periodEnd: day,
+  receiptDocumentId: id.nullable().default(null),
+  heatingManualCents: cents.default(null),
+});
+export type CostBill = z.infer<typeof CostBillSchema>;
+
+export const LANDLORD_SCHEMA_VERSION = 6;
 /** APF-17 wrote version 1, without unit files. APF-21 wrote version 2, without enquiries. APF-24 wrote version 5 with tenancies. */
 const OLDEST_READABLE_VERSION = 1;
 
@@ -288,6 +300,7 @@ export const LandlordDataSchema = z
     applications: z.array(UnitApplicationSchema).default([]),
     unitDrafts: z.array(UnitDraftSchema).default([]),
     tenancies: z.array(TenancySchema).default([]),
+    costBills: z.array(CostBillSchema).default([]),
   })
   .superRefine((data, ctx) => {
     const properties = new Set<string>();
@@ -317,6 +330,7 @@ export function emptyLandlordData(): LandlordData {
     applications: [],
     unitDrafts: [],
     tenancies: [],
+    costBills: [],
   };
 }
 

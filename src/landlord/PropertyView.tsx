@@ -18,6 +18,7 @@ import {
 import type { I18n } from "../i18n/strings";
 import type { LandlordRepository } from "./db";
 import { DocumentsPanel } from "./DocumentsPanel";
+import { CostsPanel } from "./CostsPanel";
 import { EnergyPanel } from "./ListingPanel";
 import type { DocumentRecord, LandlordData } from "./schema";
 
@@ -365,6 +366,7 @@ export function PropertyView({
   documents,
   repository,
   onDataChange,
+  landlordData,
   children,
 }: {
   property: Property;
@@ -376,6 +378,7 @@ export function PropertyView({
   documents?: DocumentRecord[];
   repository?: LandlordRepository;
   onDataChange?: (data: LandlordData) => void;
+  landlordData?: LandlordData;
   children?: ReactNode;
 }) {
   const { t, lang } = useI18n();
@@ -530,6 +533,14 @@ export function PropertyView({
       {children}
       {repository && onDataChange ? (
         <EnergyPanel property={property} repository={repository} onDataChange={onDataChange} />
+      ) : null}
+      {landlordData && repository && onDataChange ? (
+        <CostsPanel
+          property={property}
+          data={landlordData}
+          repository={repository}
+          onDataChange={onDataChange}
+        />
       ) : null}
       {documents && repository && onDataChange ? (
         <DocumentsPanel

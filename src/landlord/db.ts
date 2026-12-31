@@ -22,6 +22,7 @@ import type {
   UnitApplication,
   UnitDraft,
   Tenancy,
+  CostBill,
 } from "./schema";
 
 /** Separate from the tenant drafts in localStorage, which this module never touches. */
@@ -100,6 +101,8 @@ export interface LandlordRepository {
   finaliseTenancy(tenancyId: string): Promise<LandlordData>;
   endTenancy(tenancyId: string, endDate: string): Promise<LandlordData>;
   deleteTenancy(tenancyId: string): Promise<LandlordData>;
+  saveCostBill(bill: CostBill): Promise<LandlordData>;
+  deleteCostBill(billId: string): Promise<LandlordData>;
 }
 
 const LISTING_KEYS = [
@@ -851,6 +854,29 @@ export const landlordRepository: LandlordRepository = {
     return run((data) => ({
       ...data,
       tenancies: data.tenancies.filter((item) => item.id !== tenancyId),
+    }));
+  },
+
+  saveCostBill(bill) {
+    return run((data) => {
+      if (!data.properties.some((property) => property.id === bill.propertyId))
+        throw new Error("Unknown property");
+      if (bill.periodEnd < bill.periodStart)
+        throw new Error("The service period ends before it starts");
+      const exists = data.costBills.some((item) => item.id === bill.id);
+      return {
+        ...data,
+        costBills: exists
+          ? data.costBills.map((item) => (item.id === bill.id ? bill : item))
+          : [...data.costBills, bill],
+      };
+    });
+  },
+
+  deleteCostBill(billId) {
+    return run((data) => ({
+      ...data,
+      costBills: data.costBills.filter((item) => item.id !== billId),
     }));
   },
 

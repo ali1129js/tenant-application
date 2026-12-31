@@ -1,0 +1,21 @@
+{
+  "categories": [
+    { "id": "heating", "group": "operating", "en": "Heating", "de": "Heizung" },
+    { "id": "water", "group": "operating", "en": "Water", "de": "Wasser" },
+    { "id": "waste", "group": "operating", "en": "Waste", "de": "Müll" },
+    {
+      "id": "insurance",
+      "group": "operating",
+      "en": "Building insurance",
+      "de": "Gebäudeversicherung"
+    },
+    { "id": "cleaning", "group": "operating", "en": "Cleaning", "de": "Reinigung" },
+    {
+      "id": "administration",
+      "group": "administration",
+      "en": "Administration",
+      "de": "Verwaltung"
+    },
+    { "id": "repairs", "group": "repairs", "en": "Repairs", "de": "Reparaturen" }
+  ]
+}
