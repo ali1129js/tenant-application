@@ -557,5 +557,16 @@
   "handover.bmgEvent": "Event and date",
   "handover.bmgDwelling": "Dwelling address",
   "handover.bmgResidents": "Moving-in persons subject to registration",
-  "handover.bmgPrint": "Print confirmation / Save as PDF"
+  "handover.bmgPrint": "Print confirmation / Save as PDF",
+  "agenda.title": "Upcoming dates",
+  "agenda.period": "Show dates for",
+  "agenda.days": "Next {n} days",
+  "agenda.empty": "No upcoming dates or new enquiries.",
+  "agenda.noDates": "No upcoming dates in this period.",
+  "agenda.viewing": "Viewing",
+  "agenda.tenancyStart": "Tenancy starts",
+  "agenda.tenancyEnd": "Tenancy ends",
+  "agenda.enquiries": "New enquiries",
+  "agenda.newEnquiries.one": "{n} new enquiry",
+  "agenda.newEnquiries.other": "{n} new enquiries"
 }

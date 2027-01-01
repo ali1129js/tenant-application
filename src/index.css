@@ -1431,3 +1431,50 @@ label.btn {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* APF-29: upcoming dates across all properties */
+.agenda-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+.agenda-header h2 {
+  margin: 0;
+}
+.agenda-period {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.agenda-period select {
+  min-height: 2.5rem;
+  padding: 0.35rem 0.6rem;
+}
+.agenda-list {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+.agenda-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.25rem;
+  padding: 0.6rem 0;
+  overflow-wrap: anywhere;
+}
+.agenda-list li + li {
+  border-top: 1px solid var(--border, currentColor);
+}
+.agenda-list time {
+  min-width: 10rem;
+  font-weight: 600;
+}
+.agenda-enquiries h3 {
+  margin: 1rem 0 0;
+}
+.agenda-enquiries .agenda-list {
+  margin-top: 0.25rem;
+}

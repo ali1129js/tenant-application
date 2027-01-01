@@ -557,5 +557,16 @@
   "handover.bmgEvent": "Art des Vorgangs und Datum",
   "handover.bmgDwelling": "Anschrift der Wohnung",
   "handover.bmgResidents": "Einziehende meldepflichtige Personen",
-  "handover.bmgPrint": "Bestätigung drucken / als PDF speichern"
+  "handover.bmgPrint": "Bestätigung drucken / als PDF speichern",
+  "agenda.title": "Anstehende Termine",
+  "agenda.period": "Termine anzeigen für",
+  "agenda.days": "Nächste {n} Tage",
+  "agenda.empty": "Keine anstehenden Termine oder neuen Anfragen.",
+  "agenda.noDates": "Keine anstehenden Termine in diesem Zeitraum.",
+  "agenda.viewing": "Besichtigung",
+  "agenda.tenancyStart": "Mietbeginn",
+  "agenda.tenancyEnd": "Mietende",
+  "agenda.enquiries": "Neue Anfragen",
+  "agenda.newEnquiries.one": "{n} neue Anfrage",
+  "agenda.newEnquiries.other": "{n} neue Anfragen"
 }

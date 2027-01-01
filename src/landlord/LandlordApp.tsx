@@ -4,6 +4,7 @@ import { useI18n } from "../i18n/useI18n";
 import { landlordRepository, type LandlordRepository } from "./db";
 import { PropertyForm, PropertyView, UnitForm } from "./PropertyView";
 import { BackupPanel } from "./BackupPanel";
+import { AgendaPanel } from "./AgendaPanel";
 import { LandlordProfilePanel } from "./ContractPanel";
 import { UnitView, UnknownUnit } from "./UnitView";
 import { ApplicationFlow } from "../components/ApplicationFlow";
@@ -327,6 +328,8 @@ export function LandlordApp({
 
       {state.status === "ready" ? (
         <>
+          <AgendaPanel data={state.data} onOpenUnit={openUnit} />
+
           {state.data.properties.map((property) => {
             const active =
               editor !== null &&
